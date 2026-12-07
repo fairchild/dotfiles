@@ -47,6 +47,7 @@
     },
     "firecrawl-agent": {
       "gitTree": "48a24186890757f344f16bf4056703559e6e58ec",
+      "patch": "third-party-patches/firecrawl-agent.patch",
       "ref": "f0a04c8684778c6a2c072ac373d1303fb3451bd2",
       "skillPath": "skills/firecrawl-agent/SKILL.md",
       "source": "firecrawl/cli",
