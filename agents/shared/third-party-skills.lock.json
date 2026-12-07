@@ -31,17 +31,24 @@
       "sourceUrl": "https://github.com/mattpocock/skills.git"
     },
     "find-skills": {
-      "gitTree": "1c5b854a4bfa219f04d94ab8a014ff5551ae1191",
-      "ref": "44cd96fe7d40373e023329d9a87591b816b42562",
+      "gitTree": "76a98a285cb0434f3d39e1a873823556330e398b",
+      "ref": "fc1cc73bceaeba2ffa1d1d8f8a0096663f504c6b",
       "skillPath": "skills/find-skills/SKILL.md",
-      "source": "roin-orca/skills",
-      "sourceUrl": "https://github.com/roin-orca/skills.git"
+      "source": "vercel-labs/skills",
+      "sourceUrl": "https://github.com/vercel-labs/skills.git"
     },
     "firecrawl": {
       "gitTree": "462e63d49999b098ef5723706e47bf892708b9ec",
       "patch": "third-party-patches/firecrawl.patch",
       "ref": "f0a04c8684778c6a2c072ac373d1303fb3451bd2",
       "skillPath": "skills/firecrawl-cli/SKILL.md",
+      "source": "firecrawl/cli",
+      "sourceUrl": "https://github.com/firecrawl/cli.git"
+    },
+    "firecrawl-agent": {
+      "gitTree": "48a24186890757f344f16bf4056703559e6e58ec",
+      "ref": "f0a04c8684778c6a2c072ac373d1303fb3451bd2",
+      "skillPath": "skills/firecrawl-agent/SKILL.md",
       "source": "firecrawl/cli",
       "sourceUrl": "https://github.com/firecrawl/cli.git"
     },
