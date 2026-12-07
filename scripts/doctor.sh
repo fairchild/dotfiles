@@ -184,7 +184,7 @@ if [[ -z "$pinned" ]]; then
     warn "could not read pinned mise version from install/pins.toml"
 elif [[ "$running" == "$pinned" ]]; then
     ok "mise on pinned version $pinned"
-elif [[ "$running" > "$pinned" ]]; then
+elif [[ "$(printf '%s\n%s\n' "$pinned" "$running" | sort -V | tail -1)" == "$running" ]]; then
     warn "mise $running is ahead of pinned $pinned (local install is newer; bump install/pins.toml if this version is desired)"
 else
     warn "mise $running is behind pinned $pinned (run \`./install.sh\` to install the pinned version)"
