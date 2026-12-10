@@ -101,6 +101,10 @@ Gotchas found while vetting:
   Brewfile.
 - mise itself is not installed by Homebrew. `install.sh` places the pinned,
   checksum-verified binary in `~/.local/bin`, and a second copy would shadow it.
+- mise runs `github.credential_command` with its shims off `PATH`, so a bare
+  `gh auth token` fails with `gh: command not found` and mise silently falls
+  back to anonymous requests. The command resolves gh with `mise which gh`.
+  `mise token github` shows which token source mise uses.
 
 ### Homebrew only
 

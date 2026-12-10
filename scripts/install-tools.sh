@@ -102,7 +102,7 @@ fi
 command -v mise >/dev/null 2>&1 || { echo "FAIL: mise not on PATH (run ./install.sh first)" >&2; exit 1; }
 
 # The toolset's github.credential_command asks gh for a token, but on the first
-# run gh isn't on PATH yet. Install it first and hand its token over, because
+# run gh isn't installed yet. Install it first and hand its token over, because
 # without one, mise's attestation and provenance checks hit GitHub's anonymous
 # limit of 60 API requests an hour, which one full install can exceed.
 if [[ -z "${GITHUB_TOKEN:-}" ]]; then

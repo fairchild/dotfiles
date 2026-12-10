@@ -35,10 +35,12 @@ locked_require_checksum = true
 
 # mise reads gh's token only from gh's hosts.yml, but `gh auth login` on macOS
 # keeps it in the Keychain. Ask gh directly, so GitHub API calls (release lists,
-# attestations) don't hit the anonymous limit of 60 an hour. When gh is not on
-# PATH or not signed in, mise moves on to its other token sources.
+# attestations) don't hit the anonymous limit of 60 an hour. mise runs this with
+# its shims off PATH, so a bare `gh` is not found; `mise which` gives the real
+# binary. When gh is not installed or not signed in, mise moves on to its other
+# token sources.
 [settings.github]
-credential_command = 'gh auth token --hostname "$MISE_CREDENTIAL_HOST"'
+credential_command = '"$(mise which gh)" auth token --hostname "$MISE_CREDENTIAL_HOST"'
 
 [tools]
 # --- tier 1: every machine ---------------------------------------------------
