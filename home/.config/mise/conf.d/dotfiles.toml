@@ -90,8 +90,6 @@ turso = { version = "1", lazy = true }
 graphite = { version = "1", lazy = true }
 mask = { version = "0.11", lazy = true, os = ["macos", "linux/x64"] }  # no linux-arm64 build
 zig = { version = "0.17", lazy = true }
-container-use = { version = "0.4", lazy = true }
-"npm:@google/gemini-cli" = { version = "0.72", lazy = true, lazy_bins = ["gemini"], depends = ["node"] }
 "npm:markdownlint-cli" = { version = "0.50", lazy = true, lazy_bins = ["markdownlint"], depends = ["node"] }
 "pypi:rich-cli" = { version = "1", lazy = true, lazy_bins = ["rich"] }
 "pypi:osxphotos" = { version = "0.78", lazy = true, lazy_bins = ["osxphotos"], os = ["macos"] }

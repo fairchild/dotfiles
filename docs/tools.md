@@ -76,7 +76,6 @@ GitHub release through mise, or from a core formula or cask.
 | ant (Anthropic CLI) | anthropics/tap | `github:anthropics/anthropic-cli`, lazy | GitHub release with `checksums.txt` | The registry short name `ant` is Apache Ant through vfox, which is disabled; use the full `github:` id. |
 | axe | cameroncooke/axe | `github:cameroncooke/AXe`, lazy, macOS | Universal macOS archive; no checksum sidecar, so the lockfile checksum is the only pin | iOS Simulator accessibility automation |
 | tart | cirruslabs/cli | `tart` (registry, `aqua:openai/tart`), lazy, macOS | GitHub release | Repository moved from cirruslabs to openai |
-| container-use | dagger/tap | `container-use` (registry), lazy | GitHub release with `checksums.txt` | |
 | lazydocker | jesseduffield/lazydocker | `lazydocker` (registry), lazy | GitHub release | |
 | turso | tursodatabase/tap, libsql/sqld | `turso` (registry), lazy | GitHub release | The sqld tap is obsolete |
 | osxphotos | rhettbull/osxphotos | `pypi:osxphotos`, lazy, macOS | PyPI; version locked | |
@@ -91,7 +90,7 @@ watchexec.
 
 Tier 3, lazy: node, trufflehog, git-filter-repo, ffmpeg, imagemagick, poppler,
 resvg, exiftool, 7zip, yazi, caddy, cloudflared, duckdb, swiftformat,
-xcbeautify, xcodegen, tart, lazydocker, graphite, mask, zig, gemini-cli,
+xcbeautify, xcodegen, tart, lazydocker, graphite, mask, zig,
 markdownlint-cli, rich-cli, osxphotos.
 
 Gotchas found while vetting:
@@ -122,6 +121,8 @@ Gotchas found while vetting:
 | swift-format | Ships with Xcode |
 | fastlane | Install per project, with that project's Ruby and Gemfile.lock |
 | mise (formula) | See above |
+| container-use | Dropped; was from the dagger/tap tap |
+| gemini-cli | Dropped |
 
 ## Homebrew itself
 

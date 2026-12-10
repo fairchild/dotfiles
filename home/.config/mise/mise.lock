@@ -2267,29 +2267,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/cloudflare/cloudflared/releases/download/2026.11.2/cloudflared-darwin-arm64.tgz"
 url_api = "https://api.github.com/repos/cloudflare/cloudflared/releases/assets/783002354"
 
-[[tools.container-use]]
-version = "0.4.2"
-backend = "aqua:dagger/container-use"
-specifiers = ["0.4"]
-
-[tools.container-use."platforms.linux-arm64"]
-checksum = "sha256:96db6bc01111c573df83065bd02802a36a09864f45373169ffa227a9b3cdca14"
-checksum_source = "mise-versions"
-url = "https://github.com/dagger/container-use/releases/download/v0.4.2/container-use_v0.4.2_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/dagger/container-use/releases/assets/284187379"
-
-[tools.container-use."platforms.linux-x64"]
-checksum = "sha256:3fa52b5833ae4aed2be4b86f7cf42671fdf4bca8c211fe5fff08cc19553d409b"
-checksum_source = "mise-versions"
-url = "https://github.com/dagger/container-use/releases/download/v0.4.2/container-use_v0.4.2_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/dagger/container-use/releases/assets/284187376"
-
-[tools.container-use."platforms.macos-arm64"]
-checksum = "sha256:9ae2ca3ead64e9d9780e5a017704d4d053d1b9af7dadfb19b84eec5e968deffb"
-checksum_source = "mise-versions"
-url = "https://github.com/dagger/container-use/releases/download/v0.4.2/container-use_v0.4.2_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/dagger/container-use/releases/assets/284187378"
-
 [[tools.duckdb]]
 version = "2.0.1"
 backend = "aqua:duckdb/duckdb"
@@ -3381,12 +3358,6 @@ url = "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz"
 [tools.node."platforms.macos-arm64"]
 checksum = "sha256:1c65aaa7d4f1a86e3448f09c536ea45f6e23e2ef472390eee080e9a8deb9a1fe"
 url = "https://nodejs.org/dist/v26.14.0/node-v26.14.0-darwin-arm64.tar.gz"
-
-[[tools."npm:@google/gemini-cli"]]
-version = "0.72.0"
-aube = { path = "locks/npm-google-gemini-cli/0.72.0", digest = "sha256:c717c7bebf1ac23ec2cbe076536536d08899fcbe2c959945111b71d3ebc5337a" }
-backend = "npm:@google/gemini-cli"
-specifiers = ["0.72"]
 
 [[tools."npm:@steipete/summarize"]]
 version = "0.26.1"
