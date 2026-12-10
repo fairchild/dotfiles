@@ -1,0 +1,108 @@
+# ~/.config/mise/conf.d/dotfiles.toml — public global toolset.
+#
+# Linked read-only from ~/.config/dotfiles by `mise run install:tools`. mise never
+# writes conf.d fragments: `mise use -g` writes ~/.config/mise/config.toml, which
+# stays private to the machine. The committed lockfile beside this directory
+# (home/.config/mise/mise.lock) records the exact version, URL and checksum of
+# every tool here; refresh it with `mise run tools:lock`.
+#
+# Tiers (docs/tools.md has the reasoning and the research for each tool):
+#   1. Installed eagerly on every machine: the daily shell and what other
+#      tooling calls.
+#   2. Installed eagerly on macOS only: the small Homebrew remainder in
+#      home/Brewfile, not managed here.
+#   3. Vetted, pinned and locked, but `lazy = true`: mise puts a bootstrap shim
+#      on PATH and installs the locked version the first time the command runs.
+#      A bare `mise install` skips these; `mise install --include-lazy` installs
+#      them all.
+#
+# Version requests follow the miser skill: the major for stable tools, the minor
+# for 0.x tools. The lockfile holds the exact version.
+
+[settings]
+lockfile = true
+lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64"]
+# Skip releases younger than a week; a version already locked still installs.
+minimum_release_age = "7d"
+# asdf and vfox plugins run arbitrary plugin code. Every tool below has a
+# backend that downloads a release artifact instead.
+disable_backends = ["asdf", "vfox"]
+# Refuse unregistered plugins, and re-verify recorded provenance (attestations,
+# minisign) on install instead of trusting the lockfile's checksum alone.
+paranoid = ["plugins", "provenance"]
+# Refuse to install a locked artifact that has no checksum in the lockfile.
+locked_require_checksum = true
+
+# mise reads gh's token only from gh's hosts.yml, but `gh auth login` on macOS
+# keeps it in the Keychain. Ask gh directly, so GitHub API calls (release lists,
+# attestations) don't hit the anonymous limit of 60 an hour. When gh is not on
+# PATH or not signed in, mise moves on to its other token sources.
+[settings.github]
+credential_command = 'gh auth token --hostname "$MISE_CREDENTIAL_HOST"'
+
+[tools]
+# --- tier 1: every machine ---------------------------------------------------
+gh = "2"
+jq = "1"
+ripgrep = "16"
+fd = "10"
+fzf = "0.75"
+zoxide = "0.10"
+starship = "1"
+uv = "0.13"
+gitleaks = "8"
+tmux = "3"
+watchexec = "2"
+
+# --- tier 3: vetted, on demand ------------------------------------------------
+# Runtimes that tier 3 package-registry tools run on.
+node = { version = "26", lazy = true }
+
+# Security and Git history
+trufflehog = { version = "3", lazy = true }
+git-filter-repo = { version = "2", lazy = true }
+
+# Media, documents and images
+ffmpeg = { version = "9", lazy = true }
+imagemagick = { version = "7", lazy = true }
+poppler = { version = "26", lazy = true }
+resvg = { version = "0.50", lazy = true, os = ["macos", "linux/x64"] }  # no linux-arm64 build
+exiftool = { version = "13", lazy = true }
+7zip = { version = "26", lazy = true }
+yazi = { version = "26", lazy = true }
+
+# Network and data
+caddy = { version = "2", lazy = true }
+cloudflared = { version = "2026", lazy = true }
+duckdb = { version = "2", lazy = true }
+
+# Swift and Apple platforms. Projects that build with these should also pin
+# them in their own mise.toml.
+swiftformat = { version = "0.64", lazy = true, os = ["macos"] }
+xcbeautify = { version = "3", lazy = true, os = ["macos"] }
+xcodegen = { version = "2", lazy = true, os = ["macos"] }
+# The repository moved from cirruslabs/tart to openai/tart; the registry follows it.
+tart = { version = "2", lazy = true, os = ["macos"] }
+
+# Developer tools
+lazydocker = { version = "0.25", lazy = true }
+turso = { version = "1", lazy = true }
+graphite = { version = "1", lazy = true }
+mask = { version = "0.11", lazy = true, os = ["macos", "linux/x64"] }  # no linux-arm64 build
+zig = { version = "0.17", lazy = true }
+container-use = { version = "0.4", lazy = true }
+"npm:@google/gemini-cli" = { version = "0.72", lazy = true, lazy_bins = ["gemini"], depends = ["node"] }
+"npm:markdownlint-cli" = { version = "0.50", lazy = true, lazy_bins = ["markdownlint"], depends = ["node"] }
+"pypi:rich-cli" = { version = "1", lazy = true, lazy_bins = ["rich"] }
+"pypi:osxphotos" = { version = "0.78", lazy = true, lazy_bins = ["osxphotos"], os = ["macos"] }
+
+# Formerly from third-party Homebrew taps. Each tap formula only downloaded the
+# publisher's GitHub release, so mise downloads the same artifact directly and
+# no tap is trusted. Sources and checksum files are recorded in docs/tools.md.
+"github:Alcova-AI/perplexity-mcp" = { version = "0.2", lazy = true, lazy_bins = ["perplexity-mcp"] }
+"github:cameroncooke/AXe" = { version = "2", lazy = true, lazy_bins = ["axe"], os = ["macos"] }
+"github:steipete/sag" = { version = "0.4", lazy = true, lazy_bins = ["sag"] }
+# Anthropic's CLI. The registry's short name `ant` is Apache Ant (a vfox
+# plugin), so this entry always names the repository.
+"github:anthropics/anthropic-cli" = { version = "2", lazy = true, lazy_bins = ["ant"] }
+"npm:@steipete/summarize" = { version = "0.26", lazy = true, lazy_bins = ["summarize"], depends = ["node", "ffmpeg"] }

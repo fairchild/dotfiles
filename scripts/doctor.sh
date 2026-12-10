@@ -190,13 +190,31 @@ else
     warn "mise $running is behind pinned $pinned (run \`./install.sh\` to install the pinned version)"
 fi
 
-# --- shell can find optional workstation tools ---
+# --- public global toolset is linked and its lockfile placed ---
+mise_home="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
+toolset_src="$DOTFILES_DIR/home/.config/mise/conf.d/dotfiles.toml"
+if [[ -L "$mise_home/conf.d/dotfiles.toml" && "$(readlink "$mise_home/conf.d/dotfiles.toml")" == "$toolset_src" ]]; then
+	ok "global mise toolset linked from the repo"
+else
+	warn "$mise_home/conf.d/dotfiles.toml is not linked to the repo (run \`mise run install:tools\`)"
+fi
+if [[ -f "$mise_home/mise.lock" ]]; then
+	if cmp -s "$mise_home/mise.lock" "$DOTFILES_DIR/home/.config/mise/mise.lock"; then
+		ok "global mise lockfile matches the repo"
+	else
+		warn "global mise lockfile differs from the repo (machine-local tools, or run \`mise run install:tools\`)"
+	fi
+else
+	warn "$mise_home/mise.lock is missing (run \`mise run install:tools\`)"
+fi
+
+# --- shell can find tier 1 tools ---
 if [[ "$MODE" != "--core" ]]; then
 	for cmd in starship fzf rg fd jq gh; do
 		if command -v "$cmd" &>/dev/null; then
 			ok "found $cmd"
 		else
-			warn "$cmd not on PATH (\`mise run install:brew\`?)"
+			warn "$cmd not on PATH (\`mise run install:tools\`?)"
 		fi
 	done
 fi

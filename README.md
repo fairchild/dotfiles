@@ -11,14 +11,16 @@ The canonical checkout lives at `~/.config/dotfiles/`. A symlink at `~/code/dotf
 > [!WARNING]
 > This command installs Michael's opinionated shell, Git, agent, and package
 > configuration. It is intended for his machines and for reviewed forks, not
-> as a generic dotfiles installer. Review `home/Brewfile`, `.mise.toml`, and the
-> install scripts before running it on another machine.
+> as a generic dotfiles installer. Review `home/.config/mise/conf.d/dotfiles.toml`,
+> `home/Brewfile`, `.mise.toml`, and the install scripts before running it on another machine.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/fairchild/dotfiles/master/install.sh | sh
 ```
 
-The installer detects the operating system and architecture, downloads the mise version pinned in [`install/pins.toml`](install/pins.toml), verifies its SHA-256 checksum, clones this repository, and runs `mise run bootstrap`.
+The installer detects the operating system and architecture, downloads the mise version pinned in [`install/pins.toml`](install/pins.toml), clones this repository, reads the mise version and SHA-256 checksums pinned in that checkout's [`install/pins.toml`](install/pins.toml), installs the verified mise binary, and runs `mise run bootstrap`.
+
+Bootstrap installs command-line tools with mise from a committed lockfile, so every machine gets the same versions, URLs, and checksums. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, Homebrew is optional: bootstrap prints how to install it from its signed package and continues. [`docs/tools.md`](docs/tools.md) explains the tiers.
 
 It currently supports macOS and Linux on x86-64 and arm64. Forking and adapting
 the personal package lists is expected.
@@ -33,9 +35,13 @@ mise run doctor            # inspect the current installation without repairing 
 mise run sync              # fast-forward source, rematerialize runtime, run doctor
 mise run install:zsh
 mise run install:git
+mise run install:tools       # link the global mise toolset, place its lockfile, install tier 1
 mise run install:agents
 mise run install:skills
-mise run install:brew
+mise run install:brew        # Homebrew remainder (tier 2)
+mise run ondemand:brew       # list vetted on-demand Homebrew packages; add a name to install one
+mise run tools:lock          # refresh the global toolset lockfile
+mise run tools:check         # fail when the lockfile is behind the toolset (offline)
 mise run check:public      # verify public entrypoints and a fixture bootstrap
 mise run check:safety      # reject secrets, private runtime, and unsafe vendoring
 mise run check:completeness # reject omitted entrypoints and broken local references
@@ -53,6 +59,7 @@ result without repairing it:
 | Layer | Public source | Runtime | Authority |
 |---|---|---|---|
 | Shell and Git base | `home/` | selected files under `$HOME` | Git for the base; `*.local` files for private overrides |
+| Global tools | `home/.config/mise/` toolset and lockfile | `~/.config/mise/conf.d/` link, lockfile copy | Git; `mise use -g` writes private `config.toml` |
 | Skills I author | [dotclaude](https://github.com/fairchild/dotclaude) `skills/`, checked out at `~/.claude` | links under `~/.agents/skills/` | dotclaude Git |
 | Shared agent assets | `agents/shared/prompts` and `scripts` | links under `~/.agents/` | Git |
 | Third-party skills | lock and patches under `agents/shared/` | managed directories under `~/.agents/skills/` | immutable provenance plus installer |
@@ -69,6 +76,7 @@ tracked source.
 | Why is a file omitted? | [`docs/repository-completeness.md`](docs/repository-completeness.md) |
 | How does update and recovery work? | [`docs/sync.md`](docs/sync.md) |
 | How are PR checks reproduced? | [`docs/ci.md`](docs/ci.md) |
+| Where does a tool come from? | [`docs/tools.md`](docs/tools.md) |
 
 ## Participants
 
@@ -85,7 +93,7 @@ the executable backlog; [`ROADMAP.md`](ROADMAP.md) explains the current order.
 ## Layout
 
 ```text
-home/                 public base configuration and package lists
+home/                 public base configuration, global mise toolset, Brewfiles
 agents/shared/        third-party skill lock, patches, prompts, helper scripts
 scripts/              deterministic install, restore, doctor, and check scripts
 install.sh            POSIX bootstrap entrypoint

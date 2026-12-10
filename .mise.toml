@@ -12,10 +12,11 @@ DOTFILES_DIR     = "{{config_root}}"
 # it would duplicate each task under the file-derived name.
 
 [tasks.bootstrap]
-description = "Run install:zsh, install:git, install:agents, install:brew in order (idempotent)"
+description = "Run install:zsh, install:git, install:tools, install:agents, install:brew in order (idempotent)"
 run = """
 mise run install:zsh
 mise run install:git
+mise run install:tools
 mise run install:agents
 if [ "${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}" = "check" ]; then
   ./scripts/install-brew.sh --check-profile
@@ -23,6 +24,22 @@ else
   mise run install:brew
 fi
 """
+
+[tasks."install:tools"]
+description = "Link the public global mise toolset, place its lockfile, install tier 1"
+run = "./scripts/install-tools.sh"
+
+[tasks."tools:lock"]
+description = "Refresh home/.config/mise/mise.lock from the public toolset (needs network)"
+run = "./scripts/lock-tools.sh"
+
+[tasks."tools:check"]
+description = "Fail when the public toolset's lockfile is behind its config (offline)"
+run = "./scripts/lock-tools.sh --check"
+
+[tasks."ondemand:brew"]
+description = "Install one vetted tier 3 Homebrew package; no argument lists them"
+run = "./scripts/brew-on-demand.sh"
 
 [tasks."install:zsh"]
 description = "Symlink home/.zshrc into $HOME with backup; seed ~/.zshrc.local"
@@ -41,7 +58,7 @@ description = "Link dotclaude skills and restore third-party skills from the loc
 run = "./scripts/restore-shared-skills.sh"
 
 [tasks."install:brew"]
-description = "Install packages from the active profile's Brewfile"
+description = "Install the active profile's Homebrew remainder (tier 2)"
 run = "./scripts/install-brew.sh"
 
 [tasks.doctor]

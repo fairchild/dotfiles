@@ -62,9 +62,11 @@ fi
 
 if (( first_party_only )); then
 	echo "MATERIALIZE: first-party runtime only"
+	DOTFILES_BOOTSTRAP_PACKAGE_MODE=check "$DOTFILES_DIR/scripts/install-tools.sh"
 	DOTFILES_SKIP_THIRD_PARTY_SKILLS=1 "$DOTFILES_DIR/scripts/install-agents.sh"
 else
 	echo "MATERIALIZE: first-party sources and pinned third-party runtime"
+	"$DOTFILES_DIR/scripts/install-tools.sh"
 	"$DOTFILES_DIR/scripts/install-agents.sh"
 fi
 
