@@ -33,6 +33,12 @@ export DOTFILES_EXPECTED_GIT_REF="$(git -C "$fixture_source" rev-parse HEAD)"
 "$fixture_source/scripts/install-git.sh"
 DOTFILES_BOOTSTRAP_PACKAGE_MODE=check "$fixture_source/scripts/install-tools.sh"
 "$fixture_source/scripts/install-agents.sh"
+
+placeholder="$("$fixture_source/scripts/doctor.sh" --core 2>&1 || true)"
+grep -q 'git identity is the example placeholder' <<< "$placeholder" \
+	|| { echo "FAIL: doctor accepted the example Git identity" >&2; exit 1; }
+git config --file "$HOME/.gitconfig.local" user.name fixture
+git config --file "$HOME/.gitconfig.local" user.email fixture@example.com
 "$fixture_source/scripts/doctor.sh" --core
 
 printf '# installer append\n' >> "$fixture_source/home/.zshrc"

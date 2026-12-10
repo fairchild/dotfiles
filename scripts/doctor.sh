@@ -137,7 +137,12 @@ fi
 # Plain `git config` follows the private loader's public and local includes.
 git_email="$(git config user.email 2>/dev/null || true)"
 git_name="$(git config user.name 2>/dev/null || true)"
-if [[ -n "$git_email" && -n "$git_name" ]]; then
+local_example="$DOTFILES_DIR/home/.gitconfig.local.example"
+example_email="$(git config --file "$local_example" user.email 2>/dev/null || true)"
+example_name="$(git config --file "$local_example" user.name 2>/dev/null || true)"
+if [[ -n "$git_email" && -n "$example_email" && ( "$git_email" == "$example_email" || "$git_name" == "$example_name" ) ]]; then
+    fail "git identity is the example placeholder: $git_name <$git_email> (edit ~/.gitconfig.local)"
+elif [[ -n "$git_email" && -n "$git_name" ]]; then
     ok "git identity: $git_name <$git_email>"
 elif [[ -z "$git_email" ]]; then
     fail "git user.email is empty (edit ~/.gitconfig.local)"
