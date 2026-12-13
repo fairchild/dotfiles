@@ -22,7 +22,6 @@ case "$*" in
 esac
 """
 KEYGEN = r"""#!/usr/bin/env python3
-import base64
 import os
 from pathlib import Path
 import sys
@@ -37,14 +36,21 @@ if "-lf" in args:
 
 assert os.environ["SSH_ASKPASS_REQUIRE"] == "never"
 assert "SSH_SK_PROVIDER" not in os.environ
+if "-y" in args:
+    assert args[:2] == ["-y", "-f"] and len(args) == 3
+    handle = Path(args[-1])
+    if handle.read_bytes() != b"private-sentinel":
+        sys.exit(1)
+    if (home / "swap").exists():
+        (home / "swap").replace(handle)
+    print("sk-ssh-ed25519@openssh.com sample-" + handle.name + " ignored-comment")
+    sys.exit(0)
 (home / "args").write_text(" ".join(args))
 if (home / "failure").exists():
     sys.exit(1)
 dest = Path(args[-1])
-cipher = b"none" if (home / "empty").exists() else b"aes256-ctr"
-header = b"openssh-key-v1\0" + len(cipher).to_bytes(4, "big") + cipher
-dest.write_bytes(b"fixture\n" + base64.b64encode(header + b"private-sentinel") + b"\n")
-dest.with_suffix(".pub").write_text("sk-ssh-ed25519@openssh.com sample " + dest.name + " ignored-comment\n")
+dest.write_bytes(b"private-sentinel")
+dest.with_suffix(".pub").write_text("sk-ssh-ed25519@openssh.com sample-" + dest.name + " ignored-comment\n")
 if (home / "race").exists():
     (dest.parent.parent / dest.name).write_text("someone else")
 """
@@ -177,24 +183,104 @@ class KeyTasks(unittest.TestCase):
         self.invoke("doctor", ok=False)
         self.assertFalse((self.home / "args").exists())
 
-    def test_cancelled_hardware_and_unencrypted_output(self):
+    def test_cancelled_hardware_and_optional_local_passphrase(self):
         failure = self.home / "failure"
         failure.touch()
         self.invoke("enroll", "daily", answers="yes\n", ok=False)
         self.assertEqual(list(self.ssh.iterdir()), [])
         failure.unlink()
-        (self.home / "empty").touch()
-        self.assertIn("passphrase", self.invoke("enroll", "daily", answers="y\n", ok=False))
-        self.assertFalse((self.ssh / "homelab-daily").exists())
-        self.assertFalse((self.ssh / "homelab-daily.pub").exists())
-        self.assertIn("unfinished", self.invoke("doctor", ok=False))
-        self.assertIn("unfinished", self.invoke("enroll", "daily", answers="y\n", ok=False))
+        self.assertIn("optional", self.invoke("enroll", "daily", answers="y\n"))
+        self.assertTrue((self.ssh / "homelab-daily").exists())
+        self.invoke("doctor")
+
+    def stage(self, role="daily"):
+        name = "homelab-" + role
+        self.ssh.mkdir(mode=0o700, exist_ok=True)
+        staging = self.ssh / (".enroll-" + name)
+        staging.mkdir(mode=0o700)
+        handle = staging / name
+        handle.write_bytes(b"private-sentinel")
+        handle.chmod(0o600)
+        pub = handle.with_suffix(".pub")
+        pub.write_text("sk-ssh-ed25519@openssh.com sample-" + name + " other-comment\n")
+        return handle, pub
+
+    def test_resume_both_roles_without_generation_or_changes(self):
+        for role in ("daily", "spare"):
+            handle, pub = self.stage(role)
+            before = [(p.name, p.read_bytes(), p.stat().st_ino) for p in (handle, pub)]
+            self.assertIn("ssh:resume " + role, self.invoke("doctor", ok=False))
+            self.assertIn("unfinished", self.invoke("enroll", role, answers="y\n", ok=False))
+            self.invoke("resume", role, ok=False)
+            self.invoke("resume", role, answers="n\n", ok=False)
+            self.assertTrue(handle.exists() and pub.exists())
+            self.assertIn("Verified local pair", self.invoke("resume", role, answers="y\n"))
+            self.assertFalse(handle.parent.exists())
+            for name, data, inode in before:
+                installed = self.ssh / name
+                self.assertEqual(installed.read_bytes(), data)
+                self.assertEqual(installed.stat().st_ino, inode)
+            self.invoke("resume", role, answers="y\n", ok=False)
+        self.assertFalse((self.home / "args").exists())
+        self.assertEqual(self.invoke("doctor").count("public fingerprint"), 2)
+
+    def test_resume_refuses_bad_or_incomplete_pairs(self):
+        self.invoke("resume", "daily", answers="y\n", ok=False)
+        self.assertFalse(self.ssh.exists())
+        handle, pub = self.stage()
+        original = pub.read_bytes()
+        pub.unlink()
+        self.invoke("resume", "daily", answers="y\n", ok=False)
+        pub.write_text("ssh-ed25519 software\n")
+        self.invoke("resume", "daily", answers="y\n", ok=False)
+        pub.write_text("sk-ssh-ed25519@openssh.com wrong\n")
+        self.assertIn("do not match", self.invoke("resume", "daily", answers="y\n", ok=False))
+        pub.write_bytes(original)
+        handle.write_text("invalid")
+        self.assertIn("Could not read", self.invoke("resume", "daily", answers="y\n", ok=False))
+        self.assertTrue(handle.exists() and pub.exists())
+        self.assertFalse((self.ssh / handle.name).exists())
+        self.assertFalse((self.home / "args").exists())
+
+    def test_resume_refuses_unsafe_paths_and_existing_destinations(self):
+        handle, pub = self.stage()
+        for staged in (handle, pub):
+            target = self.ssh / staged.name
+            target.write_text("keep")
+            self.invoke("resume", "daily", answers="y\n", ok=False)
+            self.assertEqual(target.read_text(), "keep")
+            target.unlink()
+        extra = handle.parent / "extra"
+        extra.touch()
+        self.invoke("resume", "daily", answers="y\n", ok=False)
+        extra.unlink()
+        for path in (handle.parent, handle):
+            path.chmod(0o755)
+            self.invoke("resume", "daily", answers="y\n", ok=False)
+            path.chmod(0o700 if path.is_dir() else 0o600)
+        for path in (handle, pub, handle.parent):
+            saved = path.rename(self.home / "original")
+            path.symlink_to(saved)
+            self.invoke("resume", "daily", answers="y\n", ok=False)
+            path.unlink()
+            saved.rename(path)
+        self.assertTrue(handle.exists() and pub.exists())
+        self.assertFalse((self.home / "args").exists())
 
     def test_never_clobber_a_file_created_during_the_touch(self):
         (self.home / "race").touch()
         self.invoke("enroll", "daily", answers="y\n", ok=False)
         self.assertEqual((self.ssh / "homelab-daily").read_text(), "someone else")
         self.assertFalse((self.ssh / "homelab-daily.pub").exists())
+
+    def test_resume_stops_if_staged_handle_changes_during_verification(self):
+        handle, pub = self.stage()
+        replacement = self.home / "swap"
+        replacement.write_text("replacement")
+        replacement.chmod(0o600)
+        self.assertIn("changed", self.invoke("resume", "daily", answers="y\n", ok=False))
+        self.assertTrue(pub.exists())
+        self.assertFalse((self.ssh / handle.name).exists())
 
 
 if __name__ == "__main__":
