@@ -113,9 +113,16 @@ Gotchas found while vetting:
 | Package | Tier | Why not mise |
 |---|---|---|
 | bash, coreutils, entr, tree, wget, terminal-notifier | 2 | No verifiable release artifact in the mise registry, or macOS-specific |
+| openssh | 2 | No mise backend. Homebrew's build is newer than Apple's and links libfido2 for FIDO2 security keys |
 | font-hack-nerd-font, font-symbols-only-nerd-font | 2 | Fonts |
 | iperf3, mtr, nmap, graphviz, cliclick, pwgen | 3 | No mise backend; used occasionally |
 | orbstack, swiftbar, codexbar, ngrok | 3 | GUI apps |
+
+Homebrew's `ssh` comes before `/usr/bin/ssh` on `PATH`. It doesn't know Apple's
+`UseKeychain` option or `ssh-add --apple-use-keychain`, and an unknown option in
+`~/.ssh/config` is a hard error. Put `IgnoreUnknown UseKeychain` above any
+`UseKeychain` line, or keep keys in the 1Password SSH agent instead of the
+Keychain. `/usr/bin/ssh` is still there when only Apple's build will do.
 
 ### Out
 

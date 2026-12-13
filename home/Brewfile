@@ -17,6 +17,7 @@ brew "coreutils"               # GNU coreutils (mise's coreutils is uutils)
 brew "entr"                    # zsh `watch_tests` calls it
 brew "tree"
 brew "wget"
+brew "openssh"                 # newer than Apple's, with FIDO2 keys; no UseKeychain (docs/tools.md)
 
 # --- macOS integration ---
 brew "terminal-notifier"       # notifications from hooks and long jobs
