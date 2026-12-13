@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/fairchild/dotfiles/master/install.s
 
 The installer detects the operating system and architecture, downloads the mise version pinned in [`install/pins.toml`](install/pins.toml), verifies its SHA-256 checksum, clones this repository, and runs `mise run bootstrap`.
 
-It currently supports macOS and Linux on x86-64 and arm64. Forking and adapting
+It currently supports macOS and Linux on x86-64 and arm64. On a codespace or cloud VM, bootstrap also installs Claude Code and lays dotclaude's [cloud bundle](https://github.com/fairchild/dotclaude/blob/main/scripts/cloud-bootstrap.sh) onto `~/.claude`; a Mac keeps `~/.claude` as a git clone of dotclaude. Forking and adapting
 the personal package lists is expected.
 
 ## Shipped commands
@@ -33,6 +33,7 @@ mise run doctor            # inspect the current installation without repairing 
 mise run sync              # fast-forward source, rematerialize runtime, run doctor
 mise run install:zsh
 mise run install:git
+mise run install:claude     # codespace and cloud-vm: Claude Code and the dotclaude bundle
 mise run install:agents
 mise run install:skills
 mise run install:brew
@@ -53,7 +54,7 @@ result without repairing it:
 | Layer | Public source | Runtime | Authority |
 |---|---|---|---|
 | Shell and Git base | `home/` | selected files under `$HOME` | Git for the base; `*.local` files for private overrides |
-| Skills I author | [dotclaude](https://github.com/fairchild/dotclaude) `skills/`, checked out at `~/.claude` | links under `~/.agents/skills/` | dotclaude Git |
+| Skills I author | [dotclaude](https://github.com/fairchild/dotclaude) `skills/`, a clone at `~/.claude` on a Mac and its cloud release bundle on a codespace or cloud VM | links under `~/.agents/skills/` | dotclaude Git |
 | Shared agent assets | `agents/shared/prompts` and `scripts` | links under `~/.agents/` | Git |
 | Third-party skills | lock and patches under `agents/shared/` | managed directories under `~/.agents/skills/` | immutable provenance plus installer |
 | Machine-local state | examples only | identity, secrets, logs, caches, generated state | local machine or owning application |

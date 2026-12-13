@@ -116,6 +116,23 @@ else
     warn "$HOME/.pi/agent/skills is not a symlink to $HOME/.agents/skills (run \`mise run install:agents\`)"
 fi
 
+# --- Claude Code and dotclaude on codespace and cloud-vm ---
+if [[ "$(uname)" != "Darwin" ]]; then
+	if PATH="$HOME/.local/bin:$PATH" command -v claude &>/dev/null; then
+		ok "found Claude Code"
+	else
+		warn "Claude Code not installed (run \`mise run install:claude\`)"
+	fi
+	claude_status="$(cat "$HOME/.claude/cloud-bootstrap.status" 2>/dev/null || true)"
+	if [[ -d "$HOME/.claude/.git" ]]; then
+		ok "$HOME/.claude is a dotclaude clone"
+	elif [[ "$claude_status" == *" ok "* || "$claude_status" == *" ok" ]]; then
+		ok "dotclaude cloud bundle installed: ${claude_status#* }"
+	else
+		warn "no dotclaude in $HOME/.claude (run \`mise run install:claude\`)${claude_status:+: ${claude_status#* }}"
+	fi
+fi
+
 # --- materialized shared skill inventory ---
 dotclaude_skills="${DOTFILES_DOTCLAUDE_SKILLS:-$HOME/.claude/skills}"
 if [[ "$MODE" != "--core" && ! -d "$dotclaude_skills" ]]; then
