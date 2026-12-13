@@ -38,10 +38,11 @@ Insert only the daily YubiKey. Use a FIDO2 key with a PIN and Ed25519 support.
 mise run ssh:enroll daily
 ```
 
-Read the confirmation. Enter the PIN, touch the device when requested and
-choose a nonempty passphrase for the local handle. OpenSSH handles the prompts.
-The PIN protects operations on the device. The passphrase protects this Mac's
-copy of the handle. A resident handle can be downloaded again from the device.
+Enter the YubiKey PIN and touch when asked. At the **local passphrase**
+prompts, press Return twice to skip it, or enter a passphrase twice to
+encrypt this Mac's copy of the handle. OpenSSH handles both prompts.
+The hardware holds the signing secret. A resident handle can be downloaded
+again from the device. Keep software-only private keys passphrase-protected.
 
 Unplug the daily key and insert the separate spare before running the second
 command. The task cannot distinguish two physical devices.
@@ -64,7 +65,8 @@ from the public files. Only a real login proves the corresponding device works.
 
 Only share the public files. Neither command edits SSH configuration, loads
 keys into an agent or authorizes server access. On the server, require user
-verification for security keys. Keep an existing session open and test both
+verification with the `verify-required` option on each security key entry in
+`authorized_keys`. Keep an existing session open and test both
 keys before retiring older access. For example, after verifying the host key
 and authorizing the new public key, substitute your own destination below.
 
@@ -80,12 +82,25 @@ client's supported algorithms alone cannot confirm negotiation.
 
 ## Interrupted enrollment
 
-If either destination exists, enrollment refuses to replace it. A failed
-attempt may already have created a credential on the device. Inspect the
-device and any retained files in `~/.ssh/.enroll-homelab-daily` or
-`~/.ssh/.enroll-homelab-spare` before trying again. Treat staged handles as
-sensitive, especially if you left the passphrase blank. A retained staging
-directory blocks another enrollment for that role.
+If a previous version stopped with “A passphrase-protected OpenSSH handle
+is required”, keep the staged files. The credential may already exist on
+the YubiKey. Run only the commands for the affected roles.
+
+```sh
+mise run ssh:resume daily
+mise run ssh:resume spare
+mise run ssh:doctor
+```
+
+Resume checks the existing pair in `~/.ssh/.enroll-homelab-<role>` with
+`ssh-keygen -y`. It may ask for an existing local passphrase. No hardware,
+PIN or new credential is needed. Review the fingerprint and confirm to
+install the files in `~/.ssh` unchanged. Declining leaves both files staged.
+Treat handles as sensitive even when protected by a passphrase.
+
+Enrollment and resume both refuse to replace either destination. If the
+staging directory is incomplete or contains unexpected files, inspect it
+and check the device before trying anything else. Avoid re-enrolling.
 
 For a lost local handle, run the Homebrew `ssh-keygen -K` in a fresh,
 private directory outside any checkout with only the relevant key inserted.

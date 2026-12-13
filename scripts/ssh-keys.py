@@ -3,7 +3,6 @@
 """Interactive personal SSH keys. No remote configuration or agent changes."""
 
 import argparse
-import base64
 import fnmatch
 import os
 from pathlib import Path
@@ -139,7 +138,10 @@ def doctor(directory):
         for role in ROLES:
             name = f"homelab-{role}"
             if ".enroll-" + name in entries:
-                issues.append(f"{name}: inspect unfinished enrollment in ~/.ssh/.enroll-{name}.")
+                issues.append(
+                    f"{name}: unfinished enrollment in ~/.ssh/.enroll-{name}. "
+                    f"Check the pair with mise run ssh:resume {role}."
+                )
             elif name not in entries and name + ".pub" not in entries:
                 print(f"{name}: available for enrollment")
             elif name not in entries or name + ".pub" not in entries:
@@ -163,39 +165,81 @@ def confirm(question):
         raise Problem("Cancelled.")
 
 
-def require_encryption(handle):
-    # OpenSSH records the cipher before the encrypted data. Inspect only
-    # the generated file's header. Never accept a passphrase in argv or env.
+def terminal_env():
+    env = dict(os.environ, SSH_ASKPASS_REQUIRE="never")
+    env.pop("SSH_SK_PROVIDER", None)
+    return env
+
+
+def check_destinations(target):
+    if any(os.path.lexists(path) for path in (target, target.with_suffix(".pub"))):
+        raise Problem(f"Refusing to replace either half of {target.name}. Use ssh:doctor.")
+
+
+def staged_pair(handle, pub):
+    staging = handle.parent
+    if directory_mode(staging.parent) != 0o700 or directory_mode(staging) != 0o700:
+        raise Problem("Expected private SSH and staging directories (mode 700).")
+    if set(staging.iterdir()) != {handle, pub}:
+        raise Problem(f"Expected only {handle.name} and {pub.name} in {staging}. Inspect manually.")
     regular(handle, private=True)
-    with handle.open("rb") as stream:
-        stream.readline(64)  # Skip the PEM label.
-        prefix = base64.b64decode(stream.readline(128).strip()[:48], validate=True)
-    magic = b"openssh-key-v1\0"
-    size = int.from_bytes(prefix[len(magic) : len(magic) + 4], "big")
-    cipher = prefix[len(magic) + 4 : len(magic) + 4 + size]
-    if not prefix.startswith(magic) or not size or len(cipher) != size or cipher == b"none":
-        raise Problem("A passphrase-protected OpenSSH handle is required.")
+    regular(pub)
+    return [(s.st_dev, s.st_ino, s.st_ctime_ns) for s in (handle.lstat(), pub.lstat())]
 
 
-def enroll(directory, role):
+def finish(keygen, target, staging, *, resume):
+    handle = staging / target.name
+    pub = handle.with_suffix(".pub")
+    before = staged_pair(handle, pub)
+    fp = fingerprint(keygen, pub)
+    if resume:
+        # Read the local handle only. OpenSSH owns any passphrase prompt.
+        result = subprocess.run(
+            [keygen, "-y", "-f", handle], stdout=subprocess.PIPE, env=terminal_env(), check=False
+        )
+        if result.returncode:
+            raise Problem("Could not read the staged handle. Check the file and any local passphrase.")
+        if result.stdout.split()[:2] != pub.read_bytes().split()[:2]:
+            raise Problem("Staged handle and public key do not match.")
+        print(f"Verified local pair for {target.name} ({fp}). No device or server was tested.")
+        confirm("Install this existing pair without creating a new credential?")
+
+    # Link rather than rename so a destination created during a prompt wins.
+    check_destinations(target)
+    if staged_pair(handle, pub) != before:
+        raise Problem("Staged files changed during verification. Inspect before continuing.")
+    public = target.with_suffix(".pub")
+    os.link(handle, target)
+    os.link(pub, public)
+    handle.unlink()
+    pub.unlink()
+    print(f"Installed {public} ({fp}). Share only the .pub file.")
+
+
+def enroll(directory, role, *, resume):
     if not (sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()):
-        raise Problem("Use an interactive terminal for enrollment.")
+        raise Problem("Use an interactive terminal for enrollment or recovery.")
     if role is None:
         role = input("Which YubiKey (daily/spare)? ").strip()
     if role not in ROLES:
         raise Problem("Choose daily or spare.")
     target = directory / f"homelab-{role}"
-    public = target.with_suffix(".pub")
     staging = directory / (".enroll-" + target.name)
     mode = directory_mode(directory)
+    check_destinations(target)
+    if resume:
+        if not os.path.lexists(staging):
+            raise Problem(f"No staged enrollment in {staging}.")
+        finish(tools(), target, staging, resume=True)
+        staging.rmdir()
+        return
     if os.path.lexists(staging):
-        raise Problem(f"Inspect unfinished enrollment in {staging} before retrying.")
-    if any(os.path.lexists(path) for path in (target, public)):
-        raise Problem(f"Refusing to replace either half of {target.name}. Use ssh:doctor.")
+        raise Problem(f"Inspect unfinished enrollment in {staging}. Try mise run ssh:resume {role}.")
     keygen = tools()
     print(f"Create {target.name} for interactive SSH. Insert only the {role} YubiKey.")
     print("Use a different physical key for the spare. Recover existing credentials separately.")
-    print("OpenSSH will ask for your PIN, touch and a nonempty local passphrase.")
+    print("Enter your YubiKey PIN and touch when prompted.")
+    print("The local handle passphrase is optional. Press Return twice to skip it.")
     confirm("Create a NEW resident credential on this device?")
     if mode is None:
         directory.mkdir(mode=0o700)
@@ -212,7 +256,6 @@ def enroll(directory, role):
     # Exclusive creation also serializes two terminal sessions for this role.
     staging.mkdir(mode=0o700)
     handle = staging / target.name
-    pub = handle.with_suffix(".pub")
     try:
         args = [
             keygen,
@@ -232,40 +275,29 @@ def enroll(directory, role):
             "-f",
             handle,
         ]
-        env = dict(os.environ, SSH_ASKPASS_REQUIRE="never")
-        env.pop("SSH_SK_PROVIDER", None)
-        if subprocess.run(args, env=env, check=False).returncode:
+        if subprocess.run(args, env=terminal_env(), check=False).returncode:
             raise Problem("OpenSSH stopped. Check the device for a resident credential before retrying.")
-        require_encryption(handle)
-        fp = fingerprint(keygen, pub)
-        # link fails atomically if a destination appeared during the prompts.
-        # Preserve both staged files on failure for manual recovery.
-        if any(os.path.lexists(path) for path in (target, public)):
-            raise Problem("Destination changed during enrollment.")
-        os.link(handle, target)
-        os.link(pub, public)
-        handle.unlink()
-        pub.unlink()
+        finish(keygen, target, staging, resume=False)
     finally:
         if any(staging.iterdir()):
             print(f"Inspect retained files in {staging} before retrying.", file=sys.stderr)
         else:
             staging.rmdir()
-    print(f"Created {public} ({fp}). Share only the .pub file.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
-    commands.add_parser("enroll").add_argument("role", nargs="?", choices=ROLES)
+    for command in ("enroll", "resume"):
+        commands.add_parser(command).add_argument("role", nargs="?", choices=ROLES)
     args = parser.parse_args()
     os.umask(0o077)
     directory = Path.home() / ".ssh"
     if args.command == "doctor":
         doctor(directory)
     else:
-        enroll(directory, args.role)
+        enroll(directory, args.role, resume=args.command == "resume")
 
 
 if __name__ == "__main__":
