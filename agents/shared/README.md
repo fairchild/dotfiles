@@ -30,7 +30,16 @@ The ignored `skills/` and `runtime-backups/` paths exist only so older installat
 ~/.pi/agent/skills -> ~/.agents/skills
 ```
 
-Claude and Codex may link selected skills from `~/.agents/skills` into their own runtime directories. Harness-local skills remain beside those links.
+Codex reads the shared directory directly. Pi links its skills directory to it.
+Claude can link selected skills using [dotclaude's manifest](https://github.com/fairchild/dotclaude/blob/main/dotagents.toml).
+Both repositories work independently. This installer can consume skills from
+dotclaude when present. Claude can use any provider of `~/.agents/skills`.
+
+The five [Cloudflare skills](https://github.com/cloudflare/skills) share one
+upstream commit. The lock verifies each directory's Git tree separately.
+They cover product selection, Wrangler, Workers best practices, local
+development and Durable Objects. The first-release skill
+`cloudflare-workers-deploy` stays in dotclaude.
 
 ## Restore and inspect
 
