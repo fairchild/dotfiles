@@ -46,6 +46,7 @@ scripts/sync.sh|Source and runtime convergence
 scripts/test-agent-runtime.sh|Agent migration fixtures
 scripts/test-git-runtime.sh|Git write-boundary fixtures
 scripts/test-install.sh|Bootstrap fixtures
+scripts/test-install-claude.sh|Cloud release and source fallback fixtures
 scripts/test-ci-doctor.sh|Isolated CI doctor fixture
 scripts/test-public-safety.sh|Publication safety fixtures
 scripts/test-repository-completeness.sh|Whitelist completeness fixtures
