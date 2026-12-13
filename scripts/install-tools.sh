@@ -105,8 +105,11 @@ command -v mise >/dev/null 2>&1 || { echo "FAIL: mise not on PATH (run ./install
 # run gh isn't installed yet. Install it first and hand its token over, because
 # without one, mise's attestation and provenance checks hit GitHub's anonymous
 # limit of 60 API requests an hour, which one full install can exceed.
+#
+# --locked matters: `mise install <tool>` without it rewrites the whole global
+# lockfile and moves other tools' conda dependencies (ffmpeg's) to newer builds.
 if [[ -z "${GITHUB_TOKEN:-}" ]]; then
-	mise install gh
+	mise install --locked gh
 	if token="$(mise exec gh -- gh auth token 2>/dev/null)" && [[ -n "$token" ]]; then
 		export GITHUB_TOKEN="$token"
 		echo "OK: using the gh sign-in for GitHub API requests"
@@ -118,6 +121,6 @@ fi
 
 # Installs every non-lazy tool from the lockfile. Lazy (tier 3) tools get
 # bootstrap shims and install on first use.
-mise install
+mise install --locked
 mise reshim
 echo "OK: tier 1 installed; tier 3 tools install on first use (\`mise install --include-lazy\` installs them now)"

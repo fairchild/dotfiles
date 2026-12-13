@@ -107,6 +107,10 @@ Gotchas found while vetting:
   `gh auth token` fails with `gh: command not found` and mise silently falls
   back to anonymous requests. The command resolves gh with `mise which gh`.
   `mise token github` shows which token source mise uses.
+- `mise install <tool>` rewrites the whole global lockfile, and in doing so
+  moves ffmpeg's conda dependencies to their newest builds. A bare
+  `mise install` leaves it alone. `install-tools.sh` passes `--locked`, which
+  installs from the lockfile without writing to it.
 
 ### Homebrew only
 
