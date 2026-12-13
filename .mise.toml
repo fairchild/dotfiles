@@ -12,7 +12,7 @@ DOTFILES_DIR     = "{{config_root}}"
 # it would duplicate each task under the file-derived name.
 
 [tasks.bootstrap]
-description = "Run install:zsh, install:git, install:agents, install:brew in order (idempotent)"
+description = "Run install:zsh, install:git, install:agents, install:brew, install:claude in order (idempotent)"
 run = """
 mise run install:zsh
 mise run install:git
@@ -22,6 +22,7 @@ if [ "${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}" = "check" ]; then
 else
   mise run install:brew
 fi
+mise run install:claude
 """
 
 [tasks."install:zsh"]
@@ -31,6 +32,10 @@ run = "./scripts/install-zsh.sh"
 [tasks."install:git"]
 description = "Create private ~/.gitconfig loader for public base and local overlay"
 run = "./scripts/install-git.sh"
+
+[tasks."install:claude"]
+description = "On codespace and cloud-vm, install Claude Code and layer dotclaude's cloud bundle onto ~/.claude"
+run = "./scripts/install-claude.sh"
 
 [tasks."install:agents"]
 description = "Create generated ~/.agents runtime from public sources and pinned third parties"
