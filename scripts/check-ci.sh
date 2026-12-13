@@ -4,6 +4,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Fixtures swap in a temporary HOME. Run them from a neutral directory: mise
+# looks for config in every ancestor of the working directory, and from a fake
+# HOME the real ~/.config/mise and this checkout's .mise.toml are untrusted, so
+# any mise shim (python3, uv) a fixture calls would fail.
+neutral="$(mktemp -d)"
+trap 'rm -rf "$neutral"' EXIT
+cd "$neutral"
+
 run_check() {
 	printf '\n==> %s\n' "$1"
 	shift
