@@ -108,4 +108,22 @@ if ! { : </dev/tty; } 2>/dev/null; then
 	echo "OK: without a terminal or cached sudo, the install is skipped with instructions"
 fi
 
+# Only exact vetted names may reach brew.
+printf 'brew "pwgen"\ncask "swiftbar"\n' > "$dotfiles/home/Brewfile.on-demand"
+printf '#!/bin/sh\necho "$*" >> "$LOG"\n' > "$fakebin/brew"
+printf '#!/bin/sh\nexit 1\n' > "$fakebin/gh"
+chmod +x "$fakebin/brew" "$fakebin/gh"
+on_demand() {
+	PATH="$fakebin:$PATH" LOG="$tmp/packages" DOTFILES_DIR="$dotfiles" "$ROOT/scripts/brew-on-demand.sh" "$1"
+}
+if on_demand 'pwge.' >"$tmp/refused" 2>&1; then
+	echo "FAIL: wildcard matched the package list" >&2
+	exit 1
+fi
+[[ ! -e "$tmp/packages" ]]
+on_demand pwgen
+on_demand swiftbar
+grep -qx 'install --formula pwgen' "$tmp/packages"
+grep -qx 'install --cask swiftbar' "$tmp/packages"
+
 printf 'OK: Homebrew bootstrap fixtures passed\n'

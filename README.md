@@ -18,7 +18,7 @@ The canonical checkout lives at `~/.config/dotfiles/`. A symlink at `~/code/dotf
 curl -fsSL https://raw.githubusercontent.com/fairchild/dotfiles/master/install.sh | sh
 ```
 
-The installer detects the operating system and architecture, downloads the mise version pinned in [`install/pins.toml`](install/pins.toml), clones this repository, reads the mise version and SHA-256 checksums pinned in that checkout's [`install/pins.toml`](install/pins.toml), installs the verified mise binary, and runs `mise run bootstrap`.
+The installer detects the operating system and architecture, clones this repository, reads the mise version and SHA-256 checksums pinned in that checkout's [`install/pins.toml`](install/pins.toml), installs the verified mise binary, and runs `mise run bootstrap`.
 
 Bootstrap installs command-line tools with mise from a committed lockfile, so every machine gets the same versions, URLs, and checksums. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, bootstrap installs Homebrew from its pinned, signed and notarized package, asking for your password once. [`docs/tools.md`](docs/tools.md) explains the tiers.
 

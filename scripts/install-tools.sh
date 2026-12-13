@@ -81,17 +81,33 @@ else
 fi
 printf '%s\n' "$want" > "$LOCK_RECORD"
 
-# Dependency graphs for package-registry tools (npm, pypi) live beside the lock.
-# Replace the runtime copy only when it carries this installer's marker.
+# mise also puts private package graphs here. Walk the public paths in
+# parent-first order, backing up conflicts before descending or copying.
 if [[ -d "$SRC/locks" ]]; then
-	if [[ -d "$MISE_HOME/locks" && ! -f "$MISE_HOME/locks/.dotfiles-managed" ]]; then
-		backup_path "$MISE_HOME/locks" "mise-locks"
-	fi
-	rm -rf "$MISE_HOME/locks"
-	cp -R "$SRC/locks" "$MISE_HOME/locks"
-	printf 'placed by %s/scripts/install-tools.sh; replaced on every run\n' "$DOTFILES_DIR" \
-		> "$MISE_HOME/locks/.dotfiles-managed"
-	echo "PLACED: $MISE_HOME/locks from the public lock sidecars"
+	backup=""
+	while IFS= read -r -d '' source; do
+		relative="${source#"$SRC/"}"
+		target="$MISE_HOME/$relative"
+		if [[ ! -L "$target" ]]; then
+			[[ -d "$source" && -d "$target" ]] && continue
+			if [[ -f "$source" && -f "$target" ]] && cmp -s "$source" "$target"; then
+				continue
+			fi
+		fi
+		if [[ -e "$target" || -L "$target" ]]; then
+			mkdir -p "$MIGRATION_ROOT"
+			[[ -n "$backup" ]] || backup="$(mktemp -d "$MIGRATION_ROOT/mise-locks-XXXXXXXX")"
+			mkdir -p "$backup/$(dirname "$relative")"
+			mv "$target" "$backup/$relative"
+			echo "BACKED UP: $target -> $backup/$relative"
+		fi
+		if [[ -d "$source" ]]; then
+			mkdir "$target"
+		else
+			cp "$source" "$target"
+		fi
+	done < <(find "$SRC/locks" -print0)
+	echo "OK: placed public dependency graphs in $MISE_HOME/locks"
 fi
 
 if [[ "$MODE" == "check" ]]; then
@@ -101,26 +117,38 @@ fi
 
 command -v mise >/dev/null 2>&1 || { echo "FAIL: mise not on PATH (run ./install.sh first)" >&2; exit 1; }
 
-# The toolset's github.credential_command asks gh for a token, but on the first
-# run gh isn't installed yet. Install it first and hand its token over, because
-# without one, mise's attestation and provenance checks hit GitHub's anonymous
-# limit of 60 API requests an hour, which one full install can exceed.
-#
-# --locked matters: `mise install <tool>` without it rewrites the whole global
-# lockfile and moves other tools' conda dependencies (ffmpeg's) to newer builds.
-if [[ -z "${GITHUB_TOKEN:-}" ]]; then
-	mise install --locked gh
-	if token="$(mise exec gh -- gh auth token 2>/dev/null)" && [[ -n "$token" ]]; then
-		export GITHUB_TOKEN="$token"
-		echo "OK: using the gh sign-in for GitHub API requests"
-	else
-		echo "WARN: gh is not signed in; installs use GitHub's anonymous rate limit." >&2
-		echo "      Run \`gh auth login\`, then \`mise run install:tools\` again if this fails." >&2
-	fi
-fi
+# The runtime merges the public toolset with private requests that are
+# intentionally absent from the public lock. Resolve only the shipped
+# toolset, outside any project. Keep the ordinary data directory and shims.
+(
+	neutral="$(mktemp -d)"
+	trap 'rm -rf "$neutral"' EXIT
+	cd "$neutral"
+	unset MISE_GLOBAL_CONFIG_FILE MISE_CONFIG_FILE
+	export MISE_CONFIG_DIR="$SRC"
+	export MISE_LOCKED=1
 
-# Installs every non-lazy tool from the lockfile. Lazy (tier 3) tools get
-# bootstrap shims and install on first use.
-mise install --locked
+	# The toolset's github.credential_command asks gh for a token, but on the first
+	# run gh isn't installed yet. Install it first and hand its token over, because
+	# without one, mise's attestation and provenance checks hit GitHub's anonymous
+	# limit of 60 API requests an hour, which one full install can exceed.
+	#
+	# --locked matters: `mise install <tool>` without it rewrites the whole global
+	# lockfile and moves other tools' conda dependencies (ffmpeg's) to newer builds.
+	if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+		mise install --locked gh
+		if gh_path="$(mise which gh)" && token="$("$gh_path" auth token 2>/dev/null)" && [[ -n "$token" ]]; then
+			export GITHUB_TOKEN="$token"
+			echo "OK: using the gh sign-in for GitHub API requests"
+		else
+			echo "WARN: gh is not signed in; installs use GitHub's anonymous rate limit." >&2
+			echo "      Run \`gh auth login\`, then \`mise run install:tools\` again if this fails." >&2
+		fi
+	fi
+
+	# Installs every non-lazy tool from the lockfile. Lazy (tier 3) tools get
+	# bootstrap shims and install on first use.
+	mise install --locked
+)
 mise reshim
 echo "OK: tier 1 installed; tier 3 tools install on first use (\`mise install --include-lazy\` installs them now)"

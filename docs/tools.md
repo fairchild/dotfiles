@@ -27,8 +27,7 @@ which refuses any name that is not listed in `home/Brewfile.on-demand`.
 The toolset's `[settings]` apply to every global tool:
 
 - `lockfile = true`: `home/.config/mise/mise.lock` records each tool's exact
-  version, download URL, and SHA-256 for macOS arm64, Linux x64, and Linux
-  arm64. `locked_require_checksum = true` refuses an install whose lockfile entry
+  version, download URL, and SHA-256 for macOS and Linux on both arm64 and x64. `locked_require_checksum = true` refuses an install whose lockfile entry
   has no checksum.
 - `minimum_release_age = "7d"`: a release has to be a week old before
   resolution can choose it (mise's default is 24 hours). The pinned mise binary
@@ -62,7 +61,10 @@ when one exists.
 Machine-local global tools belong in `~/.config/mise/config.toml` (`mise use -g`
 writes there). They share the runtime lockfile, so after a local relock
 `install:tools` backs the runtime lockfile up before replacing it, and mise
-relocks local tools on their next install.
+relocks local tools on their next install. The locked install reads only the
+public toolset. Private package graphs stay in place. If a public file
+collides with a local file, the installer saves the latter in the migration
+backup directory before placing the public copy.
 
 ## Vetting record
 

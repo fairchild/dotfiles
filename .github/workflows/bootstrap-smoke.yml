@@ -42,6 +42,21 @@ jobs:
             profile: cloud-vm
     runs-on: ${{ matrix.runner }}
     steps:
+      # The runner may set XDG directories outside the temporary HOME.
+      # Keep bootstrap, doctor and the real install in the same fixture.
+      - name: Isolate the bootstrap environment
+        shell: bash
+        run: |
+          fixture_home="$RUNNER_TEMP/dotfiles-home"
+          {
+            echo "XDG_CONFIG_HOME=$fixture_home/.config"
+            echo "XDG_DATA_HOME=$fixture_home/.local/share"
+            echo "XDG_CACHE_HOME=$fixture_home/.cache"
+            echo "XDG_STATE_HOME=$fixture_home/.local/state"
+            echo "MISE_CONFIG_DIR=$fixture_home/.config/mise"
+            echo "MISE_DATA_DIR=$fixture_home/.local/share/mise"
+          } >> "$GITHUB_ENV"
+
       - name: Select exact public source
         id: source
         shell: bash
@@ -107,12 +122,21 @@ jobs:
           set -o pipefail
           fixture_home="$RUNNER_TEMP/dotfiles-home"
           cd "$RUNNER_TEMP"
+          # An existing private tool must neither be installed nor enter the public lock.
+          printf '[tools]\npython = "3.13"\n' > "$MISE_CONFIG_DIR/config.toml"
           env \
             HOME="$fixture_home" \
             PATH="$fixture_home/.local/bin:$PATH" \
-            MISE_LOCKED=1 \
-            sh -c 'mise install && mise exec -- rg --version && mise exec -- gh --version' \
+            DOTFILES_DIR="$fixture_home/.config/dotfiles" \
+            "$fixture_home/.config/dotfiles/scripts/install-tools.sh" \
             2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/tools.log"
+          test ! -e "$MISE_DATA_DIR/installs/python"
+          grep -Fx 'python = "3.13"' "$MISE_CONFIG_DIR/config.toml"
+          for tool in rg gh; do
+            binary=$(HOME="$fixture_home" "$fixture_home/.local/bin/mise" which "$tool")
+            [[ "$binary" == "$MISE_DATA_DIR"/installs/* ]]
+            "$binary" --version
+          done
           cmp "$fixture_home/.config/dotfiles/home/.config/mise/mise.lock" "$fixture_home/.config/mise/mise.lock"
 
       - name: Verify documented public URL

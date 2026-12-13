@@ -21,7 +21,7 @@
 
 [settings]
 lockfile = true
-lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64"]
+lockfile_platforms = ["macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
 # Skip releases younger than a week; a version already locked still installs.
 minimum_release_age = "7d"
 # asdf and vfox plugins run arbitrary plugin code. Every tool below has a

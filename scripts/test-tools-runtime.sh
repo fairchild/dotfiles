@@ -61,6 +61,24 @@ run
 [[ -L "$mise_home/conf.d/dotfiles.toml" ]] || fail "toolset link not restored"
 [[ "$(backup_count mise-conf.d-dotfiles)" == "1" ]] || fail "hand-written toolset file was not backed up"
 
+# 6. Shared sidecar storage can contain private files and local edits.
+sidecar="$(find "$src/locks" -type f -print -quit)"
+relative="${sidecar#"$src/"}"
+printf 'private\n' > "$mise_home/locks/local-only"
+printf 'edited\n' > "$mise_home/$relative"
+run
+grep -qx private "$mise_home/locks/local-only" || fail "removed a private sidecar"
+cmp "$sidecar" "$mise_home/$relative" || fail "edited sidecar was not restored"
+grep -qx edited "$backups"/mise-locks-*/"$relative" || fail "edited sidecar was not backed up"
+mv "$mise_home/locks" "$tmp/saved"
+printf 'plain file\n' > "$mise_home/locks"
+run
+find "$backups" -name locks -type f -exec cat {} + | grep -qx 'plain file' || fail "plain file was not backed up"
+mv "$mise_home/locks" "$tmp/second"
+ln -s "$tmp/saved" "$mise_home/locks"
+run
+[[ ! -L "$mise_home/locks" && -f "$tmp/saved/local-only" ]] || fail "followed a destination symlink"
+
 grep -q 'local-only' "$mise_home/config.toml" || fail "private global config was modified"
 
 printf 'OK: global toolset runtime fixtures passed\n'

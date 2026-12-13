@@ -22,13 +22,13 @@ if [[ -z "${1:-}" ]]; then
 fi
 
 name="$1"
-line="$(grep -E "^(brew|cask) \"$name\"" "$LIST" || true)"
-if [[ -z "$line" ]]; then
+kind="$(PACKAGE="$name" awk -F'"' '/^(brew|cask) "/ && $2 == ENVIRON["PACKAGE"] { print $1; exit }' "$LIST")"
+kind="${kind% }"
+if [[ -z "$kind" ]]; then
 	echo "FAIL: $name is not in $LIST. Vet it there first (source, why, and" >&2
 	echo "      whether mise can install it instead), then run this again." >&2
 	exit 1
 fi
-kind="${line%% *}"
 
 command -v brew >/dev/null 2>&1 || { echo "FAIL: Homebrew is not installed (see \`mise run install:brew\`)" >&2; exit 1; }
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then

@@ -44,7 +44,9 @@ else
 fi
 
 # --- sanity ---
-if zsh -n "$HOME_ZSHRC" 2>/dev/null; then
+if ! command -v zsh >/dev/null 2>&1; then
+    echo "SKIP: zsh is unavailable for the syntax check"
+elif zsh -n "$HOME_ZSHRC"; then
     echo "OK: ~/.zshrc parses cleanly"
 else
     echo "WARN: ~/.zshrc failed syntax check (zsh -n)"
