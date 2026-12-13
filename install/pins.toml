@@ -1,6 +1,6 @@
 # install/pins.toml — supply-chain pinning for the bootstrap installer.
 #
-# Updated by .github/workflows/update-mise-pin.yml (weekly cron + manual
+# The [mise] tables are updated by .github/workflows/update-mise-pin.yml (weekly cron + manual
 # dispatch). Reviewers: do not bump these by hand. The workflow's PR carries
 # upstream changelog excerpts and a re-verified GPG signature in the body.
 #
@@ -47,3 +47,17 @@ gpg_key_owner = "mise releases <release@mise.jdx.dev>"
 # downloads this exact Linux x64 release archive and verifies it before use.
 version = "v8.30.1"
 linux_x64_sha256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+[homebrew]
+# Homebrew's signed, notarized installer package. `mise run install:brew`
+# installs it when brew is missing on macOS, after checking the SHA-256 below,
+# the signature chain and notarization, and that the Developer ID Installer
+# certificate carries team_id. Bump with `mise run brew:pin`. A different
+# team ID is a hard stop: confirm the new signer out of band before bumping.
+# Vetted on 2026-12-12: digest matched GitHub's asset digest; signed by
+# Developer ID Installer: Patrick Linnane (927JGANW46); notarized.
+version = "7.0.19"
+released_at = "2026-12-02T19:59:00Z"
+pkg_url = "https://github.com/Homebrew/brew/releases/download/7.0.19/Homebrew.pkg"
+sha256 = "d53ad2c9b14c3731d25c92c743062c4f336a542a203d2c6f41559e5ddc5cd3b4"
+team_id = "927JGANW46"

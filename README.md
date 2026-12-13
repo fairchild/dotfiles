@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/fairchild/dotfiles/master/install.s
 
 The installer detects the operating system and architecture, downloads the mise version pinned in [`install/pins.toml`](install/pins.toml), clones this repository, reads the mise version and SHA-256 checksums pinned in that checkout's [`install/pins.toml`](install/pins.toml), installs the verified mise binary, and runs `mise run bootstrap`.
 
-Bootstrap installs command-line tools with mise from a committed lockfile, so every machine gets the same versions, URLs, and checksums. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, Homebrew is optional: bootstrap prints how to install it from its signed package and continues. [`docs/tools.md`](docs/tools.md) explains the tiers.
+Bootstrap installs command-line tools with mise from a committed lockfile, so every machine gets the same versions, URLs, and checksums. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, bootstrap installs Homebrew from its pinned, signed and notarized package, asking for your password once. [`docs/tools.md`](docs/tools.md) explains the tiers.
 
 It currently supports macOS and Linux on x86-64 and arm64. Forking and adapting
 the personal package lists is expected.
@@ -38,7 +38,8 @@ mise run install:git
 mise run install:tools       # link the global mise toolset, place its lockfile, install tier 1
 mise run install:agents
 mise run install:skills
-mise run install:brew        # Homebrew remainder (tier 2)
+mise run install:brew        # Homebrew from its pinned signed .pkg, then the tier 2 remainder
+mise run brew:pin            # move the Homebrew .pkg pin to the newest release at least 7 days old
 mise run ondemand:brew       # list vetted on-demand Homebrew packages; add a name to install one
 mise run tools:lock          # refresh the global toolset lockfile
 mise run tools:check         # fail when the lockfile is behind the toolset (offline)

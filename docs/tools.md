@@ -130,11 +130,30 @@ Gotchas found while vetting:
 
 ## Homebrew itself
 
-Bootstrap does not install Homebrew. When it is missing, `install:brew` prints
-how to install it from the signed `.pkg` on Homebrew's GitHub releases and
-check that with `pkgutil --check-signature`, then continues; everything from
-mise is already installed by then. Set `DOTFILES_REQUIRE_BREW=1` to make a
-missing Homebrew fail bootstrap instead.
+On macOS, `install:brew` installs Homebrew when it is missing, from the
+`Homebrew.pkg` on Homebrew's GitHub releases rather than the piped install
+script. The `[homebrew]` table in `install/pins.toml` pins the version and
+SHA-256, plus the team ID of the Developer ID Installer certificate that signs
+it. Before anything runs as root, the package must match the pinned SHA-256,
+be signed by a Developer ID certificate from that team, be notarized, and pass
+Gatekeeper. Only then does `sudo installer` run, asking for your password once.
+mise and its tools are already installed by then.
+
+The package is signed by Patrick Linnane, a Homebrew maintainer (`p-linnane`
+on GitHub), under team `927JGANW46`. It adds nothing to `PATH`, so
+`home/zsh/50-tools.zsh` runs `brew shellenv` ahead of `~/.local/bin` and mise,
+and mise's tools take precedence over formulae of the same name.
+
+`mise run brew:pin` moves the pin to the newest release at least 7 days old.
+It requires the download to match GitHub's asset digest, to be notarized, and to
+be signed by the pinned team. A new signing team is a hard stop: confirm it out
+of band, then change `team_id` in a reviewed commit. The pin only sets the
+version a fresh machine starts from. After that, Homebrew updates itself.
+
+When the run has no terminal and no cached sudo, `install:brew` skips the
+install and says how to finish it. On Linux it prints a pointer to Homebrew's
+own instructions. Either way bootstrap continues, unless
+`DOTFILES_REQUIRE_BREW=1` makes a missing Homebrew fail it.
 
 When gh is signed in, `install:brew` and `ondemand:brew` set
 `HOMEBREW_VERIFY_ATTESTATIONS=1`, so Homebrew checks each bottle's build

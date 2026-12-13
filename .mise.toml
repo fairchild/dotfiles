@@ -58,8 +58,12 @@ description = "Link dotclaude skills and restore third-party skills from the loc
 run = "./scripts/restore-shared-skills.sh"
 
 [tasks."install:brew"]
-description = "Install the active profile's Homebrew remainder (tier 2)"
+description = "Install Homebrew from its pinned signed package if missing, then the profile's tier 2 packages"
 run = "./scripts/install-brew.sh"
+
+[tasks."brew:pin"]
+description = "Pin the newest Homebrew .pkg at least 7 days old after checking its digest, signer and notarization (macOS)"
+run = "./scripts/update-brew-pin.sh"
 
 [tasks.doctor]
 description = "Cross-check installed state against repo expectations"

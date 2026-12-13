@@ -27,7 +27,9 @@ scripts/install-agents.sh|Generated agent runtime installer
 scripts/install-git.sh|Private Git loader installer
 scripts/install-zsh.sh|Public shell base installer
 scripts/install-tools.sh|Global mise toolset installer
-scripts/install-brew.sh|Homebrew remainder installer
+scripts/install-brew.sh|Homebrew installer (pinned .pkg) and remainder
+scripts/update-brew-pin.sh|Homebrew .pkg pin refresh
+scripts/test-brew-bootstrap.sh|Homebrew .pkg bootstrap fixtures
 scripts/brew-on-demand.sh|Vetted on-demand Homebrew installer
 scripts/lock-tools.sh|Global toolset lockfile refresh and check
 scripts/test-tools-runtime.sh|Global toolset write-boundary fixtures
