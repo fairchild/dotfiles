@@ -1,6 +1,11 @@
 # ~/.config/dotfiles/.mise.toml
 # Self-declaration for the deterministic install, doctor, and sync tasks.
 
+# install:tools owns installation. With automatic installs, the task after it
+# installs global tools even in check mode and rewrites the placed lockfile.
+[settings]
+task.run_auto_install = false
+
 [env]
 DOTFILES_NAME    = "dotfiles"
 DOTFILES_RUNTIME = "~"
@@ -12,7 +17,7 @@ DOTFILES_DIR     = "{{config_root}}"
 # it would duplicate each task under the file-derived name.
 
 [tasks.bootstrap]
-description = "Run install:zsh, install:git, install:tools, install:agents, install:brew in order (idempotent)"
+description = "Run install:zsh, install:git, install:tools, install:agents, install:brew, install:claude in order (idempotent)"
 run = """
 mise run install:zsh
 mise run install:git
@@ -23,6 +28,7 @@ if [ "${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}" = "check" ]; then
 else
   mise run install:brew
 fi
+mise run install:claude
 """
 
 [tasks."install:tools"]
@@ -48,6 +54,10 @@ run = "./scripts/install-zsh.sh"
 [tasks."install:git"]
 description = "Create private ~/.gitconfig loader for public base and local overlay"
 run = "./scripts/install-git.sh"
+
+[tasks."install:claude"]
+description = "On codespace and cloud-vm, install Claude Code and layer dotclaude's cloud bundle onto ~/.claude"
+run = "./scripts/install-claude.sh"
 
 [tasks."install:agents"]
 description = "Create generated ~/.agents runtime from public sources and pinned third parties"

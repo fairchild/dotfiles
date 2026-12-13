@@ -24,6 +24,7 @@ scripts/check-public-safety.sh|Repository-specific publication safety
 scripts/check-repository-completeness.sh|Tracked entrypoint and reference check
 scripts/doctor.sh|Installed-state health check
 scripts/install-agents.sh|Generated agent runtime installer
+scripts/install-claude.sh|Claude Code and dotclaude bundle installer for codespace and cloud-vm
 scripts/install-git.sh|Private Git loader installer
 scripts/install-zsh.sh|Public shell base installer
 scripts/install-tools.sh|Global mise toolset installer

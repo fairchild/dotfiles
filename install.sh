@@ -152,7 +152,7 @@ fi
 
 # Make sure subsequent commands see it.
 case ":$PATH:" in
-    *":$LOCAL_BIN:"*) ;;
+    ":$LOCAL_BIN:"*) ;;
     *) PATH="$LOCAL_BIN:$PATH"; export PATH ;;
 esac
 

@@ -22,7 +22,7 @@ The installer detects the operating system and architecture, downloads the mise 
 
 Bootstrap installs command-line tools with mise from a committed lockfile, so every machine gets the same versions, URLs, and checksums. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, bootstrap installs Homebrew from its pinned, signed and notarized package, asking for your password once. [`docs/tools.md`](docs/tools.md) explains the tiers.
 
-It currently supports macOS and Linux on x86-64 and arm64. Forking and adapting
+It currently supports macOS and Linux on x86-64 and arm64. On a codespace or cloud VM, bootstrap ends by installing Claude Code and laying dotclaude's [cloud bundle](https://github.com/fairchild/dotclaude/blob/main/scripts/cloud-bootstrap.sh) onto `~/.claude`; a Mac keeps `~/.claude` as a git clone of dotclaude. The bundle needs `jq`, merges `settings.json`, keeps other files, and replaces `CLAUDE.md` and `mods/`. Both come from their latest releases, not a pin; `DOTFILES_CLAUDE_INSTALLER_URL` and `DOTFILES_DOTCLAUDE_BOOTSTRAP_URL` point a fork elsewhere. A failure here prints WARN and leaves the rest of bootstrap in place; `mise run doctor` reports it. Forking and adapting
 the personal package lists is expected.
 
 ## Shipped commands
@@ -43,6 +43,7 @@ mise run brew:pin            # move the Homebrew .pkg pin to the newest release 
 mise run ondemand:brew       # list vetted on-demand Homebrew packages; add a name to install one
 mise run tools:lock          # refresh the global toolset lockfile
 mise run tools:check         # fail when the lockfile is behind the toolset (offline)
+mise run install:claude     # codespace and cloud-vm: Claude Code and the dotclaude bundle
 mise run check:public      # verify public entrypoints and a fixture bootstrap
 mise run check:safety      # reject secrets, private runtime, and unsafe vendoring
 mise run check:completeness # reject omitted entrypoints and broken local references
@@ -61,7 +62,7 @@ result without repairing it:
 |---|---|---|---|
 | Shell and Git base | `home/` | selected files under `$HOME` | Git for the base; `*.local` files for private overrides |
 | Global tools | `home/.config/mise/` toolset and lockfile | `~/.config/mise/conf.d/` link, lockfile copy | Git; `mise use -g` writes private `config.toml` |
-| Skills I author | [dotclaude](https://github.com/fairchild/dotclaude) `skills/`, checked out at `~/.claude` | links under `~/.agents/skills/` | dotclaude Git |
+| Skills I author | [dotclaude](https://github.com/fairchild/dotclaude) `skills/`, a clone at `~/.claude` on a Mac and its cloud release bundle on a codespace or cloud VM | links under `~/.agents/skills/` | dotclaude Git |
 | Shared agent assets | `agents/shared/prompts` and `scripts` | links under `~/.agents/` | Git |
 | Third-party skills | lock and patches under `agents/shared/` | managed directories under `~/.agents/skills/` | immutable provenance plus installer |
 | Machine-local state | examples only | identity, secrets, logs, caches, generated state | local machine or owning application |
