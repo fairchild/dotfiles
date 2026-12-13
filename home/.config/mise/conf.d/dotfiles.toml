@@ -52,6 +52,7 @@ fzf = "0.75"
 zoxide = "0.10"
 starship = "1"
 uv = "0.13"
+bun = "1.4"  # TypeScript runtime; the registry CLI's launchd agent runs it through the shim
 gitleaks = "8"
 tmux = "3"
 watchexec = "2"

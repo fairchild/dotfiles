@@ -50,8 +50,10 @@ when one exists.
    stable tools (`"16"`) and a minor version for 0.x tools (`"0.75"`).
 2. `mise run tools:lock` resolves and writes the lockfile. It needs network, and
    a signed-in gh avoids GitHub's anonymous rate limit of 60 requests an hour.
-   To move one tool to the newest release its request allows:
-   `./scripts/lock-tools.sh --bump <tool>`.
+   A full relock also moves the conda dependencies of tools like ffmpeg to
+   newer builds, so after adding one tool, lock only that tool:
+   `./scripts/lock-tools.sh --add <tool>`. To move one tool to the newest
+   release its request allows: `./scripts/lock-tools.sh --bump <tool>`.
 3. `mise run tools:check` (also part of `mise run check:ci`) fails when the
    lockfile no longer matches the toolset.
 4. On each machine, `mise run sync` or `mise run install:tools` places the new
