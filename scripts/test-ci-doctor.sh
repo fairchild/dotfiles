@@ -24,6 +24,7 @@ git -C "$fixture_source" config user.email fixture@example.com
 git -C "$fixture_source" add .
 git -C "$fixture_source" commit -qm fixture
 
+unset MISE_CONFIG_DIR MISE_DATA_DIR MISE_CACHE_DIR MISE_STATE_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 export HOME="$fixture_home"
 export DOTFILES_DIR="$fixture_source"
 export DOTFILES_SKIP_THIRD_PARTY_SKILLS=1

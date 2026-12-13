@@ -1,20 +1,15 @@
-# ~/.config/mise/conf.d/dotfiles.toml — public global toolset.
-#
-# Linked read-only from ~/.config/dotfiles by `mise run install:tools`. mise never
-# writes conf.d fragments: `mise use -g` writes ~/.config/mise/config.toml, which
-# stays private to the machine. The committed lockfile beside this directory
-# (home/.config/mise/mise.lock) records the exact version, URL and checksum of
-# every tool here; refresh it with `mise run tools:lock`.
+# Public tool requests for the isolated dotfiles mise environment.
+# `mise run install:tools` publishes the commands as a local path tool in
+# ~/.config/mise/conf.d/dotfiles.toml. Private requests and their lock stay
+# on the machine. Refresh the public lock with `mise run tools:lock`.
 #
 # Tiers (docs/tools.md has the reasoning and the research for each tool):
 #   1. Installed eagerly on every machine: the daily shell and what other
 #      tooling calls.
 #   2. Installed eagerly on macOS only: the small Homebrew remainder in
 #      home/Brewfile, not managed here.
-#   3. Vetted, pinned and locked, but `lazy = true`: mise puts a bootstrap shim
-#      on PATH and installs the locked version the first time the command runs.
-#      A bare `mise install` skips these; `mise install --include-lazy` installs
-#      them all.
+#   3. Vetted, pinned and locked. A launcher installs these with --locked
+#      on first use, including the dependencies in each "depends" list.
 #
 # Version requests follow the miser skill: the major for stable tools, the minor
 # for 0.x tools. The lockfile holds the exact version.

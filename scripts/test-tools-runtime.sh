@@ -1,84 +1,97 @@
 #!/usr/bin/env bash
-#MISE description="Exercise install-tools.sh link, lockfile, and backup rules in an isolated HOME"
+#MISE description="Exercise managed installs and native mise precedence in an isolated HOME"
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+tmp="$(cd "$tmp" && pwd -P)"
+cd "$tmp"
+unset MISE_CONFIG_DIR MISE_DATA_DIR MISE_STATE_DIR MISE_CACHE_DIR MISE_LOCKED MISE_GLOBAL_CONFIG_FILE MISE_CONFIG_FILE
+unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME DOTFILES_MIGRATION_BACKUP_ROOT
+export HOME="$tmp/new home" DOTFILES_BOOTSTRAP_PACKAGE_MODE=check MISE_OFFLINE=1
+export DOTFILES_DIR="$HOME/.config/dotfiles"
+src="$DOTFILES_DIR/home/.config/mise"
+private="$HOME/.config/mise"
+managed="$HOME/.local/share/dotfiles/mise"
+shims="$HOME/.local/share/mise/shims"
+mkdir -p "$DOTFILES_DIR/scripts" "$(dirname "$src")"
+cp -R "$ROOT/home/.config/mise" "$src"
+cp "$ROOT/scripts/managed-tool.sh" "$DOTFILES_DIR/scripts/"
+install_tools() { "$ROOT/scripts/install-tools.sh"; }
 
-export HOME="$tmp/home"
-export DOTFILES_DIR="$ROOT"
-export DOTFILES_BOOTSTRAP_PACKAGE_MODE=check
-unset MISE_CONFIG_DIR XDG_CONFIG_HOME XDG_STATE_HOME DOTFILES_MIGRATION_BACKUP_ROOT
-mkdir -p "$HOME"
+# A clean bootstrap gives every supported command a launcher without
+# putting the public version graph in the private config directory.
+install_tools
+[[ ! -e "$private/mise.lock" && ! -e "$private/locks" ]]
+[[ "$(readlink "$private/conf.d/dotfiles.toml")" == "$managed/activation.toml" ]]
+for cmd in node npm pdftotext markdownlint yazi; do
+	[[ -x "$shims/$cmd" && "$(mise which "$cmd")" == "$managed/commands/bin/$cmd" ]]
+done
+printf 'npm:@steipete/summarize\nnode\nffmpeg\n' | cmp - "$managed/commands/requests/summarize"
+cp "$managed/activation.toml" "$tmp/activation"
+install_tools
+cmp "$tmp/activation" "$managed/activation.toml"
+echo "PASS: clean bootstrap and repeat activation expose registry aliases and explicit dependencies"
 
-mise_home="$HOME/.config/mise"
-backups="$HOME/.local/share/dotfiles/migration-backups"
-src="$ROOT/home/.config/mise"
+# Use a local Node stand-in at the version the real mise lock selects.
+# The launcher must restore caller settings before exec.
+version="$(MISE_CONFIG_DIR="$src" MISE_DATA_DIR="$managed/data" MISE_LOCKED=1 mise tool node --active)"
+binary="$managed/data/installs/node/$version/bin/node"
+mkdir -p "$(dirname "$binary")"
+cat > "$binary" <<'SH'
+#!/usr/bin/env bash
+set -eu
+[[ -z "${MISE_CONFIG_DIR+x}${MISE_DATA_DIR+x}${MISE_LOCKED+x}" ]]
+[[ "$PWD" == "$1" && "$2" == "two words" ]]
+echo managed
+SH
+chmod +x "$binary"
+[[ "$("$shims/node" "$PWD" "two words")" == managed ]]
+[[ "$(mise x -- node "$PWD" "two words")" == managed ]]
+echo "PASS: ordinary shim and mise exec preserve arguments, cwd and private mise environment"
 
-fail() { echo "FAIL: $*" >&2; exit 1; }
-run() { "$ROOT/scripts/install-tools.sh" >"$tmp/out.log" 2>&1 || { cat "$tmp/out.log" >&2; fail "install-tools.sh exited non-zero"; }; }
-backup_count() { find "$backups" -maxdepth 1 -name "$1-*" 2>/dev/null | wc -l | tr -d ' '; }
+# Upgrade from the former link and a locally edited global lock. The private
+# sidecar deliberately occupies a path that also exists in the public graph.
+unlink "$private/conf.d/dotfiles.toml"
+ln -s "$src/conf.d/dotfiles.toml" "$private/conf.d/dotfiles.toml"
+mkdir -p "$private/locks/git-filter-repo/2.47.0" "$HOME/local/bin" "$HOME/project/bin" project
+printf 'local graph\n' > "$private/locks/git-filter-repo/2.47.0/uv.lock"
+printf 'lockfile_version = 5\n# machine-local\n' > "$private/mise.lock"
+printf '[tools]\nnode = "path:~/local"\n' > "$private/config.toml"
+printf '[tools]\nnode = "path:~/project"\n' > project/mise.toml
+for owner in local project; do
+	printf '#!/bin/sh\necho %s\n' "$owner" > "$HOME/$owner/bin/node"
+	chmod +x "$HOME/$owner/bin/node"
+done
+cp -R "$private" before
+install_tools
+[[ "$("$shims/node")" == local ]]
+(
+	cd project
+	mise trust mise.toml
+	[[ "$("$shims/node")" == project && "$(MISE_LOCKED=1 mise x -- node)" == project ]]
+)
+echo "PASS: project selection wins over private selection and the managed fallback"
 
-# Private config written by `mise use -g` must survive every run.
-mkdir -p "$mise_home"
-printf '[tools]\nlocal-only = "1"\n' > "$mise_home/config.toml"
-
-# 1. Fresh install links the toolset and places the lockfile.
-run
-[[ "$(readlink "$mise_home/conf.d/dotfiles.toml")" == "$src/conf.d/dotfiles.toml" ]] || fail "toolset not linked"
-cmp -s "$mise_home/mise.lock" "$src/mise.lock" || fail "lockfile not placed"
-[[ ! -L "$mise_home/mise.lock" ]] || fail "lockfile must be a copy, not a link into public source"
-
-# 2. Repeat run changes nothing and backs nothing up.
-run
-grep -q 'OK: .*mise.lock matches' "$tmp/out.log" || fail "repeat run did not recognize the placed lockfile"
-[[ "$(backup_count mise-lock)" == "0" ]] || fail "repeat run backed up an unchanged lockfile"
-
-# 3. A lockfile this installer placed, now stale, is replaced without backup.
-cp "$src/mise.lock" "$tmp/stale.lock"
-printf '# placed earlier\n' >> "$tmp/stale.lock"
-cp "$tmp/stale.lock" "$mise_home/mise.lock"
-if command -v sha256sum >/dev/null 2>&1; then
-	sha256sum "$tmp/stale.lock" | awk '{print $1}' > "$HOME/.local/state/dotfiles/mise-lock.sha256"
-else
-	shasum -a 256 "$tmp/stale.lock" | awk '{print $1}' > "$HOME/.local/state/dotfiles/mise-lock.sha256"
+# A config ahead of its lock must fail on first use even outside a project.
+sed 's/^yazi = { version = "[^"]*"/yazi = { version = "999"/' "$src/conf.d/dotfiles.toml" > changed
+mv changed "$src/conf.d/dotfiles.toml"
+if "$shims/yazi" --version > failure 2>&1; then
+	echo "FAIL: installed an unlocked version" >&2
+	exit 1
 fi
-run
-grep -q 'UPDATED:' "$tmp/out.log" || fail "stale placed lockfile was not updated"
-[[ "$(backup_count mise-lock)" == "0" ]] || fail "updating a placed lockfile made a backup"
+grep -q 'not in the lockfile' failure || { cat failure >&2; exit 1; }
+cmp "$ROOT/home/.config/mise/mise.lock" "$src/mise.lock"
+diff -r "$ROOT/home/.config/mise/locks" "$src/locks"
+cmp before/config.toml "$private/config.toml"
+cmp before/mise.lock "$private/mise.lock"
+diff -r before/locks "$private/locks"
+echo "PASS: stale public input refused and both public and private locks unchanged"
 
-# 4. A lockfile changed by something else is backed up before replacement.
-printf '# machine-local relock\n' >> "$mise_home/mise.lock"
-run
-[[ "$(backup_count mise-lock)" == "1" ]] || fail "locally changed lockfile was not backed up"
-cmp -s "$mise_home/mise.lock" "$src/mise.lock" || fail "lockfile not restored after backup"
-
-# 5. A real file where the toolset link belongs is backed up, then linked.
-rm "$mise_home/conf.d/dotfiles.toml"
-printf '# hand-written\n' > "$mise_home/conf.d/dotfiles.toml"
-run
-[[ -L "$mise_home/conf.d/dotfiles.toml" ]] || fail "toolset link not restored"
-[[ "$(backup_count mise-conf.d-dotfiles)" == "1" ]] || fail "hand-written toolset file was not backed up"
-
-# 6. Shared sidecar storage can contain private files and local edits.
-sidecar="$(find "$src/locks" -type f -print -quit)"
-relative="${sidecar#"$src/"}"
-printf 'private\n' > "$mise_home/locks/local-only"
-printf 'edited\n' > "$mise_home/$relative"
-run
-grep -qx private "$mise_home/locks/local-only" || fail "removed a private sidecar"
-cmp "$sidecar" "$mise_home/$relative" || fail "edited sidecar was not restored"
-grep -qx edited "$backups"/mise-locks-*/"$relative" || fail "edited sidecar was not backed up"
-mv "$mise_home/locks" "$tmp/saved"
-printf 'plain file\n' > "$mise_home/locks"
-run
-find "$backups" -name locks -type f -exec cat {} + | grep -qx 'plain file' || fail "plain file was not backed up"
-mv "$mise_home/locks" "$tmp/second"
-ln -s "$tmp/saved" "$mise_home/locks"
-run
-[[ ! -L "$mise_home/locks" && -f "$tmp/saved/local-only" ]] || fail "followed a destination symlink"
-
-grep -q 'local-only' "$mise_home/config.toml" || fail "private global config was modified"
-
-printf 'OK: global toolset runtime fixtures passed\n'
+cp "$ROOT/home/.config/mise/conf.d/dotfiles.toml" "$src/conf.d/dotfiles.toml"
+unlink "$private/conf.d/dotfiles.toml"
+printf '# hand-written\n' > "$private/conf.d/dotfiles.toml"
+install_tools
+grep -qx '# hand-written' "$HOME"/.local/share/dotfiles/migration-backups/mise-conf.d-dotfiles-*/dotfiles.toml
+echo "PASS: unknown config collision backed up"

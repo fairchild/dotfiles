@@ -14,10 +14,10 @@ tier, so installing something months from now takes no new research.
 | 3 | on first use | `lazy = true` entries in the toolset; `home/Brewfile.on-demand` | ffmpeg, node, tart, orbstack |
 | Out | never | this page, with the reason | shadowenv, fastlane |
 
-A tier 3 mise tool is fully pinned and locked but not installed. mise places a
-small shim for each of its commands, and the first run of that command installs
-the tool from the lockfile and then runs it. `mise install --include-lazy`
-installs them all at once, for example before going offline.
+Run a tier 3 command such as `yazi` normally. The first call installs the
+public version and any declared dependencies with `mise install --locked`.
+A missing lock entry fails the command. Later calls reuse the installation.
+For a trip offline, run `mise run install:tools -- --include-lazy` first.
 
 A tier 3 Homebrew package is installed with `mise run ondemand:brew <name>`,
 which refuses any name that is not listed in `home/Brewfile.on-demand`.
@@ -55,16 +55,42 @@ when one exists.
    release its request allows: `./scripts/lock-tools.sh --bump <tool>`.
 3. `mise run tools:check` (also part of `mise run check:ci`) fails when the
    lockfile no longer matches the toolset.
-4. On each machine, `mise run sync` or `mise run install:tools` places the new
-   lockfile and installs tier 1.
+4. Run `mise run sync` or `mise run install:tools` on each machine to install
+   tier 1 and refresh command links. Reopen the shell after migrating.
 
-Machine-local global tools belong in `~/.config/mise/config.toml` (`mise use -g`
-writes there). They share the runtime lockfile, so after a local relock
-`install:tools` backs the runtime lockfile up before replacing it, and mise
-relocks local tools on their next install. The locked install reads only the
-public toolset. Private package graphs stay in place. If a public file
-collides with a local file, the installer saves the latter in the migration
-backup directory before placing the public copy.
+## What runs when I type a command?
+
+Project tools come first, followed by private choices in
+`~/.config/mise/config.toml` (written by `mise use -g`). The managed commands
+are the fallback. For example, a project can select Node 24 and a private
+configuration can select Node 22. A machine with neither uses the public
+Node 26 lock. Use `mise which node` to see which command won.
+
+`install:tools` links `~/.config/mise/conf.d/dotfiles.toml` to a generated
+fragment. It preserves the public settings and registers one local `path:`
+tool named `github:fairchild/dotfiles`. Its bin directory holds links to
+daily commands and the [first-use launcher](../scripts/managed-tool.sh).
+This keeps normal mise activation, shims and `mise x` available. The public
+tools appear as one entry in `mise ls`. To inspect their individual versions
+from the dotfiles checkout, run
+
+```sh
+MISE_CONFIG_DIR="$PWD/home/.config/mise" \
+MISE_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/mise/data" \
+  mise ls --global
+```
+
+Each managed install reads the checkout's config and lock from a neutral
+directory and uses its own data and shims under
+`$XDG_DATA_HOME/dotfiles/mise` (default `~/.local/share/dotfiles/mise`).
+The launcher restores the caller's environment and working directory
+before running the command. Leave `MISE_LOCKED` unset in the shell so
+projects and private tools retain their own policy.
+
+Upgrades replace the old dotfiles link and leave any global `mise.lock`,
+`locks/` and existing private installs in place. The first upgrade can
+download tools again. A hand-written file where the link goes is backed up
+in the migration backup directory.
 
 ## Vetting record
 
@@ -109,13 +135,6 @@ Gotchas found while vetting:
   `gh auth token` fails with `gh: command not found` and mise silently falls
   back to anonymous requests. The command resolves gh with `mise which gh`.
   `mise token github` shows which token source mise uses.
-- `mise install <tool>` rewrites the whole global lockfile, and in doing so
-  can move ffmpeg's conda dependencies to newer builds. A lazy shim can
-  also trigger a rewrite on first use. To preserve the exact lock, install
-  the tool with `mise install --locked yazi` before running it, substituting
-  the name you need. The bootstrap and tool installer use locked mode.
-  If a local install changed the lock, `mise run install:tools` backs it up
-  and restores the public copy.
 
 ### Homebrew only
 
