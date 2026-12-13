@@ -22,6 +22,9 @@ run = """
 mise run install:zsh
 mise run install:git
 mise run install:tools
+# Once the public lock is in place, keep nested tasks and shims from
+# refreshing it while installing the shared skills or the cloud bundle.
+export MISE_LOCKED=1
 mise run install:agents
 if [ "${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}" = "check" ]; then
   ./scripts/install-brew.sh --check-profile

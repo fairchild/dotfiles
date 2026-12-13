@@ -89,8 +89,12 @@ jobs:
               HOME="$fixture_home" \
               DOTFILES_GIT_REF="$SOURCE_SHA" \
               DOTFILES_PROFILE="$PROFILE" \
+              MISE_LOCKED=1 \
               DOTFILES_BOOTSTRAP_PACKAGE_MODE=check \
               sh 2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/install.log"
+
+          diff -u "$fixture_home/.config/dotfiles/home/.config/mise/mise.lock" "$MISE_CONFIG_DIR/mise.lock" \
+            | sed -n '1,40p'
 
       - name: Verify installed core
         shell: bash

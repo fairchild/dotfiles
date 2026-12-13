@@ -110,9 +110,12 @@ Gotchas found while vetting:
   back to anonymous requests. The command resolves gh with `mise which gh`.
   `mise token github` shows which token source mise uses.
 - `mise install <tool>` rewrites the whole global lockfile, and in doing so
-  moves ffmpeg's conda dependencies to their newest builds. A bare
-  `mise install` leaves it alone. `install-tools.sh` passes `--locked`, which
-  installs from the lockfile without writing to it.
+  can move ffmpeg's conda dependencies to newer builds. A lazy shim can
+  also trigger a rewrite on first use. To preserve the exact lock, install
+  the tool with `mise install --locked yazi` before running it, substituting
+  the name you need. The bootstrap and tool installer use locked mode.
+  If a local install changed the lock, `mise run install:tools` backs it up
+  and restores the public copy.
 
 ### Homebrew only
 
