@@ -26,13 +26,18 @@ else
 	echo all >> "$HOME/materialize.log"
 fi
 SH
+cat > "$SEED/scripts/install-tools.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "tools:${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}" >> "$HOME/materialize.log"
+SH
 cat > "$SEED/scripts/doctor.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 echo doctor >> "$HOME/doctor.log"
 exit "${DOCTOR_STATUS:-0}"
 SH
-chmod +x "$SEED/scripts/install-agents.sh" "$SEED/scripts/doctor.sh"
+chmod +x "$SEED/scripts/install-agents.sh" "$SEED/scripts/install-tools.sh" "$SEED/scripts/doctor.sh"
 printf 'fixture\n' > "$SEED/README.md"
 git -C "$SEED" add .
 git -C "$SEED" commit -qm initial
@@ -90,6 +95,7 @@ git -C "$offline_client" remote set-url origin "$tmp/unreachable.git"
 run_sync "$offline_client" "$offline_home" --offline
 [[ "$(git -C "$offline_client" rev-parse HEAD)" == "$(git -C "$SEED" rev-parse HEAD)" ]]
 grep -q '^first-party$' "$offline_home/materialize.log"
+grep -q '^tools:check$' "$offline_home/materialize.log"
 printf 'PASS: offline mode uses existing tracking data and first-party runtime only\n'
 
 clone_client first-party

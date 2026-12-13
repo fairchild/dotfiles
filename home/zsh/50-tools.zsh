@@ -12,6 +12,17 @@ else
     export VISUAL="$HOME/.local/bin/smart-editor"
 fi
 
+# --- Homebrew (tier 2) ---
+# Its .pkg installer adds nothing to PATH. Set it up before ~/.local/bin and
+# mise, so mise's tools take precedence over any formula of the same name.
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+    if [[ -x $_brew ]]; then
+        eval "$("$_brew" shellenv zsh)"
+        break
+    fi
+done
+unset _brew
+
 # --- $HOME/.local/bin (user-local installs) ---
 export PATH="$HOME/.local/bin:$PATH"
 

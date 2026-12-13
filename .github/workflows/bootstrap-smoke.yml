@@ -42,6 +42,21 @@ jobs:
             profile: cloud-vm
     runs-on: ${{ matrix.runner }}
     steps:
+      # The runner may set XDG directories outside the temporary HOME.
+      # Keep bootstrap, doctor and the real install in the same fixture.
+      - name: Isolate the bootstrap environment
+        shell: bash
+        run: |
+          fixture_home="$RUNNER_TEMP/dotfiles-home"
+          {
+            echo "XDG_CONFIG_HOME=$fixture_home/.config"
+            echo "XDG_DATA_HOME=$fixture_home/.local/share"
+            echo "XDG_CACHE_HOME=$fixture_home/.cache"
+            echo "XDG_STATE_HOME=$fixture_home/.local/state"
+            echo "MISE_CONFIG_DIR=$fixture_home/.config/mise"
+            echo "MISE_DATA_DIR=$fixture_home/.local/share/mise"
+          } >> "$GITHUB_ENV"
+
       - name: Select exact public source
         id: source
         shell: bash
@@ -72,11 +87,14 @@ jobs:
           curl -fsSL "$RAW_BASE/install.sh" |
             env \
               HOME="$fixture_home" \
-              DOTFILES_RAW_BASE="$RAW_BASE" \
               DOTFILES_GIT_REF="$SOURCE_SHA" \
               DOTFILES_PROFILE="$PROFILE" \
+              MISE_LOCKED=1 \
               DOTFILES_BOOTSTRAP_PACKAGE_MODE=check \
               sh 2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/install.log"
+
+          diff -u "$fixture_home/.config/dotfiles/home/.config/mise/mise.lock" "$MISE_CONFIG_DIR/mise.lock" \
+            | sed -n '1,40p'
 
       - name: Verify installed core
         shell: bash
@@ -85,6 +103,10 @@ jobs:
         run: |
           set -o pipefail
           fixture_home="$RUNNER_TEMP/dotfiles-home"
+          # A person supplies a real identity after bootstrap. Keep the
+          # placeholder rejection in test-ci-doctor.sh and seed this fixture.
+          git config --file "$fixture_home/.gitconfig.local" user.name fixture
+          git config --file "$fixture_home/.gitconfig.local" user.email fixture@example.com
           env \
             HOME="$fixture_home" \
             PATH="$fixture_home/.local/bin:$PATH" \
@@ -93,13 +115,41 @@ jobs:
             "$fixture_home/.config/dotfiles/scripts/doctor.sh" --core \
             2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/doctor.log"
 
+      # Bootstrap ran in check mode, which links the toolset and places the
+      # lockfile without installing. Install tier 1 for real, locked, so a stale
+      # or incomplete lockfile fails here instead of on a new machine.
+      - name: Install tier 1 tools from the lockfile
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          fixture_home="$RUNNER_TEMP/dotfiles-home"
+          cd "$RUNNER_TEMP"
+          # An existing private tool must neither be installed nor enter the public lock.
+          printf '[tools]\npython = "3.13"\n' > "$MISE_CONFIG_DIR/config.toml"
+          env \
+            HOME="$fixture_home" \
+            PATH="$fixture_home/.local/bin:$PATH" \
+            DOTFILES_DIR="$fixture_home/.config/dotfiles" \
+            "$fixture_home/.config/dotfiles/scripts/install-tools.sh" \
+            2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/tools.log"
+          test ! -e "$MISE_DATA_DIR/installs/python"
+          grep -Fx 'python = "3.13"' "$MISE_CONFIG_DIR/config.toml"
+          for tool in rg gh; do
+            binary=$(HOME="$fixture_home" "$fixture_home/.local/bin/mise" which "$tool")
+            [[ "$binary" == "$MISE_DATA_DIR"/installs/* ]]
+            "$binary" --version
+          done
+          cmp "$fixture_home/.config/dotfiles/home/.config/mise/mise.lock" "$fixture_home/.config/mise/mise.lock"
+
       - name: Verify documented public URL
         if: github.event_name == 'schedule'
         run: curl -fsSL https://raw.githubusercontent.com/fairchild/dotfiles/master/install.sh >/dev/null
 
       - name: Preserve diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bootstrap-${{ matrix.profile }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/bootstrap-diagnostics/

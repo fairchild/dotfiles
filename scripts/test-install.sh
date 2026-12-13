@@ -68,7 +68,7 @@ run_install() {
     HOME="$fixture_home" \
     DOTFILES_PROFILE="$expected_profile" \
     DOTFILES_GIT_REF="$(git -C "$ROOT" rev-parse HEAD)" \
-    DOTFILES_RAW_BASE="file://$raw_root" \
+    DOTFILES_PINS_FILE="$raw_root/install/pins.toml" \
     DOTFILES_REPO_URL="$ROOT" \
     DOTFILES_DIR="$fixture_home/.config/dotfiles" \
     DOTFILES_MISE_DOWNLOAD_URL="file://$fake_mise" \
@@ -93,7 +93,7 @@ run_install
     || { echo "FAIL: installer did not check out the requested source ref" >&2; exit 1; }
 
 if HOME="$tmp/invalid-home" DOTFILES_PROFILE="$invalid_profile" \
-    DOTFILES_RAW_BASE="file://$raw_root" "$ROOT/install.sh" >"$tmp/invalid.log" 2>&1; then
+    "$ROOT/install.sh" >"$tmp/invalid.log" 2>&1; then
     echo "FAIL: installer accepted an invalid platform/profile pair" >&2
     exit 1
 fi

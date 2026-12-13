@@ -5,16 +5,6 @@
 # typically lack. Linuxbrew handles the build chain itself; we list a few
 # extras that show up in our scripts.
 
-brew "mise"
-brew "gh"
-brew "jq"
-brew "fd"
-brew "ripgrep"
-brew "fzf"
-brew "starship"
-brew "zoxide"
-brew "watchexec"
-brew "tmux"
 brew "wget"
 
 # Compilers Linuxbrew often pulls in transitively, listed for visibility.

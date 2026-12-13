@@ -1,6 +1,11 @@
 # ~/.config/dotfiles/.mise.toml
 # Self-declaration for the deterministic install, doctor, and sync tasks.
 
+# install:tools owns installation. With automatic installs, the task after it
+# installs global tools even in check mode and rewrites the placed lockfile.
+[settings]
+task.run_auto_install = false
+
 [env]
 DOTFILES_NAME    = "dotfiles"
 DOTFILES_RUNTIME = "~"
@@ -12,10 +17,14 @@ DOTFILES_DIR     = "{{config_root}}"
 # it would duplicate each task under the file-derived name.
 
 [tasks.bootstrap]
-description = "Run install:zsh, install:git, install:agents, install:brew, install:claude in order (idempotent)"
+description = "Run install:zsh, install:git, install:tools, install:agents, install:brew, install:claude in order (idempotent)"
 run = """
 mise run install:zsh
 mise run install:git
+mise run install:tools
+# Once the public lock is in place, keep nested tasks and shims from
+# refreshing it while installing the shared skills or the cloud bundle.
+export MISE_LOCKED=1
 mise run install:agents
 if [ "${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}" = "check" ]; then
   ./scripts/install-brew.sh --check-profile
@@ -24,6 +33,22 @@ else
 fi
 mise run install:claude
 """
+
+[tasks."install:tools"]
+description = "Link the public global mise toolset, place its lockfile, install tier 1"
+run = "./scripts/install-tools.sh"
+
+[tasks."tools:lock"]
+description = "Refresh home/.config/mise/mise.lock from the public toolset (needs network)"
+run = "./scripts/lock-tools.sh"
+
+[tasks."tools:check"]
+description = "Fail when the public toolset's lockfile is behind its config (offline)"
+run = "./scripts/lock-tools.sh --check"
+
+[tasks."ondemand:brew"]
+description = "Install one vetted tier 3 Homebrew package; no argument lists them"
+run = "./scripts/brew-on-demand.sh"
 
 [tasks."install:zsh"]
 description = "Symlink home/.zshrc into $HOME with backup; seed ~/.zshrc.local"
@@ -46,8 +71,12 @@ description = "Link dotclaude skills and restore third-party skills from the loc
 run = "./scripts/restore-shared-skills.sh"
 
 [tasks."install:brew"]
-description = "Install packages from the active profile's Brewfile"
+description = "Install Homebrew from its pinned signed package if missing, then the profile's tier 2 packages"
 run = "./scripts/install-brew.sh"
+
+[tasks."brew:pin"]
+description = "Pin the newest Homebrew .pkg at least 7 days old after checking its digest, signer and notarization (macOS)"
+run = "./scripts/update-brew-pin.sh"
 
 [tasks.doctor]
 description = "Cross-check installed state against repo expectations"

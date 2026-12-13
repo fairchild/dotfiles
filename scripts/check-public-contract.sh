@@ -27,7 +27,7 @@ fi
 grep -F "$PUBLIC_INSTALL_URL" "$ROOT/README.md" >/dev/null \
     || fail "README does not contain the canonical public install URL"
 grep -F 'raw.githubusercontent.com/fairchild/dotfiles/master' "$ROOT/install.sh" >/dev/null \
-    || fail "install.sh does not default to the canonical master raw base"
+    || fail "install.sh usage does not show the canonical master install URL"
 
 sh -n "$ROOT/install.sh"
 "$ROOT/scripts/test-install.sh"

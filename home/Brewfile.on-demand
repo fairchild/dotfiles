@@ -1,0 +1,23 @@
+# home/Brewfile.on-demand — tier 3 Homebrew packages: vetted, never installed
+# by bootstrap. Install one with `mise run ondemand:brew <name>`; with no name
+# it lists this file. Anything not listed here is refused.
+#
+# Only Homebrew core formulae and casks, and only what mise can't install from a
+# verifiable release artifact (command-line tools that can are lazy entries in
+# home/.config/mise/conf.d/dotfiles.toml instead).
+
+# --- network diagnostics (no mise backend) ---
+brew "iperf3"                  # throughput testing
+brew "mtr"                     # traceroute + ping; runs with elevated privileges
+brew "nmap"                    # network scanning
+
+# --- documents and automation (no mise backend) ---
+brew "graphviz"                # dot diagrams
+brew "cliclick"                # scripted mouse and keyboard on macOS
+brew "pwgen"                   # `openssl rand -base64 24` covers most uses
+
+# --- GUI apps ---
+cask "orbstack"                # containers and Linux VMs, when a workload needs them
+cask "swiftbar"                # menu bar scripts
+cask "codexbar"                # Codex and Claude usage in the menu bar (core cask; the steipete tap is not needed)
+cask "ngrok"                   # public tunnels; cloudflared and Tailscale Funnel usually cover this

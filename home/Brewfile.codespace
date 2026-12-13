@@ -7,10 +7,5 @@
 #
 # No casks (headless environment). No taps (each adds ~30s to install).
 
-brew "mise"        # the spine — Codespace uses it for `mise run doctor`
-brew "fd"
-brew "ripgrep"
-brew "fzf"
-brew "starship"    # prompt; safe even though codespace's default is fine
-brew "zoxide"
-brew "watchexec"
+# Every tool this profile needs comes from mise (tier 1 in
+# home/.config/mise/conf.d/dotfiles.toml); nothing is left for Homebrew.

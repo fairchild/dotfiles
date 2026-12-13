@@ -4,6 +4,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Fixtures swap in a temporary HOME. Run them from a neutral directory: mise
+# looks for config in every ancestor of the working directory, and from a fake
+# HOME the real ~/.config/mise and this checkout's .mise.toml are untrusted, so
+# any mise shim (python3, uv) a fixture calls would fail.
+neutral="$(mktemp -d)"
+trap 'rm -rf "$neutral"' EXIT
+cd "$neutral"
+
 run_check() {
 	printf '\n==> %s\n' "$1"
 	shift
@@ -24,6 +32,9 @@ else
 	exit 1
 fi
 run_check "mise pin updater fixtures" "${python311[@]}" "$ROOT/scripts/test-update-mise-pin.py"
+run_check "global toolset runtime fixtures" "$ROOT/scripts/test-tools-runtime.sh"
+run_check "Homebrew bootstrap fixtures" "$ROOT/scripts/test-brew-bootstrap.sh"
+run_check "global toolset lockfile is current" "$ROOT/scripts/lock-tools.sh" --check
 run_check "Git write-boundary fixtures" "$ROOT/scripts/test-git-runtime.sh"
 run_check "sync convergence fixtures" "$ROOT/scripts/test-sync.sh"
 run_check "isolated doctor contract" "$ROOT/scripts/test-ci-doctor.sh"

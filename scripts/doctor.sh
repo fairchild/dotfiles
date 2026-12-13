@@ -155,7 +155,12 @@ fi
 # Plain `git config` follows the private loader's public and local includes.
 git_email="$(git config user.email 2>/dev/null || true)"
 git_name="$(git config user.name 2>/dev/null || true)"
-if [[ -n "$git_email" && -n "$git_name" ]]; then
+local_example="$DOTFILES_DIR/home/.gitconfig.local.example"
+example_email="$(git config --file "$local_example" user.email 2>/dev/null || true)"
+example_name="$(git config --file "$local_example" user.name 2>/dev/null || true)"
+if [[ -n "$git_email" && -n "$example_email" && ( "$git_email" == "$example_email" || "$git_name" == "$example_name" ) ]]; then
+    fail "git identity is the example placeholder: $git_name <$git_email> (edit ~/.gitconfig.local)"
+elif [[ -n "$git_email" && -n "$git_name" ]]; then
     ok "git identity: $git_name <$git_email>"
 elif [[ -z "$git_email" ]]; then
     fail "git user.email is empty (edit ~/.gitconfig.local)"
@@ -208,13 +213,31 @@ else
     warn "mise $running is behind pinned $pinned (run \`./install.sh\` to install the pinned version)"
 fi
 
-# --- shell can find optional workstation tools ---
+# --- public global toolset is linked and its lockfile placed ---
+mise_home="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
+toolset_src="$DOTFILES_DIR/home/.config/mise/conf.d/dotfiles.toml"
+if [[ -L "$mise_home/conf.d/dotfiles.toml" && "$(readlink "$mise_home/conf.d/dotfiles.toml")" == "$toolset_src" ]]; then
+	ok "global mise toolset linked from the repo"
+else
+	warn "$mise_home/conf.d/dotfiles.toml is not linked to the repo (run \`mise run install:tools\`)"
+fi
+if [[ -f "$mise_home/mise.lock" ]]; then
+	if cmp -s "$mise_home/mise.lock" "$DOTFILES_DIR/home/.config/mise/mise.lock"; then
+		ok "global mise lockfile matches the repo"
+	else
+		warn "global mise lockfile differs from the repo (machine-local tools, or run \`mise run install:tools\`)"
+	fi
+else
+	warn "$mise_home/mise.lock is missing (run \`mise run install:tools\`)"
+fi
+
+# --- shell can find tier 1 tools ---
 if [[ "$MODE" != "--core" ]]; then
 	for cmd in starship fzf rg fd jq gh; do
 		if command -v "$cmd" &>/dev/null; then
 			ok "found $cmd"
 		else
-			warn "$cmd not on PATH (\`mise run install:brew\`?)"
+			warn "$cmd not on PATH (\`mise run install:tools\`?)"
 		fi
 	done
 fi

@@ -1,6 +1,6 @@
 # install/pins.toml — supply-chain pinning for the bootstrap installer.
 #
-# Updated by .github/workflows/update-mise-pin.yml (weekly cron + manual
+# The [mise] tables are updated by .github/workflows/update-mise-pin.yml (weekly cron + manual
 # dispatch). Reviewers: do not bump these by hand. The workflow's PR carries
 # upstream changelog excerpts and a re-verified GPG signature in the body.
 #
@@ -16,18 +16,18 @@
 #   - Windows binaries — out of scope for this umbrella.
 
 [mise]
-version = "v2026.7.5"
-released_at = "2026-07-09T21:12:51Z"
-release_url = "https://github.com/jdx/mise/releases/tag/v2026.7.5"
+version = "v2026.12.1"
+released_at = "2026-12-02T11:31:42Z"
+release_url = "https://github.com/jdx/mise/releases/tag/v2026.12.1"
 asset_url_template = "https://github.com/jdx/mise/releases/download/{version}/mise-{version}-{platform}"
-shasums_url = "https://github.com/jdx/mise/releases/download/v2026.7.5/SHASUMS256.asc"
+shasums_url = "https://github.com/jdx/mise/releases/download/v2026.12.1/SHASUMS256.asc"
 
 [mise.sha256]
 # Raw binary assets (no tar extraction needed at install time).
-"linux-x64"   = "5f7ab76afdf0780d12edeaa67e908094e9ccf7924cfe203e415c1cfb87bbf778"
-"linux-arm64" = "41fcf744050bfa27f9871e2151ac6f44b5ce2741424b3d5282b92becc71e6bc4"
-"macos-x64"   = "62fe1fe9dbc32c6ce1388ee23df4a0862d3d7f40a6820b40c2f1cbab995dc1d4"
-"macos-arm64" = "a456c65907e8334619d77fa152bdcf9023fddc0daa03d47fbe86d032dbf565b0"
+"linux-x64"   = "54d8ad3a649752eebefb30d4e9bc6febc9f158fc6f472ff51a38e6a777c3a610"
+"linux-arm64" = "a82a02048e4802535fa703a2d197885f64a840c97bb5592ca81a1a020a9e864f"
+"macos-x64"   = "4f78396de8ec510ea63bddda771071fe33a09d126363256930ab7c7c1f4c634c"
+"macos-arm64" = "02d17fa1533dab5ecc6d81f61542c25a5a48185d7ac1f8d82e8a9be2334b8f05"
 
 [mise.signing]
 # Release signing key for mise. NOT the same as the personal GPG keys at
@@ -47,3 +47,17 @@ gpg_key_owner = "mise releases <release@mise.jdx.dev>"
 # downloads this exact Linux x64 release archive and verifies it before use.
 version = "v8.30.1"
 linux_x64_sha256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+[homebrew]
+# Homebrew's signed, notarized installer package. `mise run install:brew`
+# installs it when brew is missing on macOS, after checking the SHA-256 below,
+# the signature chain and notarization, and that the Developer ID Installer
+# certificate carries team_id. Bump with `mise run brew:pin`. A different
+# team ID is a hard stop: confirm the new signer out of band before bumping.
+# Vetted on 2026-12-12: digest matched GitHub's asset digest; signed by
+# Developer ID Installer: Patrick Linnane (927JGANW46); notarized.
+version = "7.0.19"
+released_at = "2026-12-02T19:59:00Z"
+pkg_url = "https://github.com/Homebrew/brew/releases/download/7.0.19/Homebrew.pkg"
+sha256 = "d53ad2c9b14c3731d25c92c743062c4f336a542a203d2c6f41559e5ddc5cd3b4"
+team_id = "927JGANW46"
