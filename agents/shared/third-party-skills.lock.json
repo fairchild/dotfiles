@@ -23,12 +23,26 @@
       "source": "mattpocock/skills",
       "sourceUrl": "https://github.com/mattpocock/skills.git"
     },
+    "cloudflare": {
+      "gitTree": "d2eb3d50d7472b8c295a125602d1e41d51dd831f",
+      "ref": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "skillPath": "skills/cloudflare/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceUrl": "https://github.com/cloudflare/skills.git"
+    },
     "diagnose": {
       "gitTree": "43d464d0e9d1049b9d525975c0f7367ab7e01a5f",
       "ref": "e74f0061bb67222181640effa98c675bdb2fdaa7",
       "skillPath": "skills/engineering/diagnose/SKILL.md",
       "source": "mattpocock/skills",
       "sourceUrl": "https://github.com/mattpocock/skills.git"
+    },
+    "durable-objects": {
+      "gitTree": "d6a4d7ccb05288d44da0cfc27ce13976bdf44df9",
+      "ref": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "skillPath": "skills/durable-objects/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceUrl": "https://github.com/cloudflare/skills.git"
     },
     "find-skills": {
       "gitTree": "76a98a285cb0434f3d39e1a873823556330e398b",
@@ -176,6 +190,27 @@
       "skillPath": "skills/web-design-guidelines/SKILL.md",
       "source": "vercel-labs/agent-skills",
       "sourceUrl": "https://github.com/vercel-labs/agent-skills.git"
+    },
+    "workers-best-practices": {
+      "gitTree": "82b367b39fd2b7fe77bd2859bd09b3cff80907c9",
+      "ref": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "skillPath": "skills/workers-best-practices/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceUrl": "https://github.com/cloudflare/skills.git"
+    },
+    "workers-development": {
+      "gitTree": "67f8d95d40b832dc8c6f30ccc2d5de94b2b84936",
+      "ref": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "skillPath": "skills/workers-development/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceUrl": "https://github.com/cloudflare/skills.git"
+    },
+    "wrangler": {
+      "gitTree": "a008bb54eab6653272b18ee0f74ba656bb19ac8d",
+      "ref": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "skillPath": "skills/wrangler/SKILL.md",
+      "source": "cloudflare/skills",
+      "sourceUrl": "https://github.com/cloudflare/skills.git"
     },
     "write-a-skill": {
       "gitTree": "2f252b35aa238879afc5a230ac30343708dee0b3",
