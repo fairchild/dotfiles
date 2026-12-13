@@ -21,7 +21,7 @@ mise run sync
 ./scripts/sync.sh --offline
 ```
 
-`--first-party-only` fetches public source but skips network restoration of third-party skills. `--offline` performs no fetch, uses the existing `origin/master` tracking ref, and implies first-party-only materialization. Offline mode fails when no tracking ref exists; it does not guess which local commit should be authoritative.
+`--first-party-only` fetches public source but skips network restoration of third-party skills. `--offline` performs no fetch, uses the existing `origin/master` tracking ref, and implies first-party-only materialization. Offline mode stops when there is no tracking ref or when replacing active daily tools needs downloads. In the latter case it preserves the current activation. Run `mise run install:tools` online to complete the migration.
 
 ## Failure recovery
 

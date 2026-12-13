@@ -3,6 +3,10 @@
 # reaches this point. Private and project requests use normal mise selection.
 set -euo pipefail
 
+# launchd can call the bun shim with only /usr/bin and /bin on PATH.
+mise_bin="$HOME/.local/bin/mise"
+[[ -x "$mise_bin" ]] || mise_bin="$(command -v mise)"
+
 directory="${0%/bin/*}"
 command="${0##*/}"
 launcher="$(readlink "$0")"
@@ -14,10 +18,17 @@ runtime="${directory%/commands}"
 # fallback on PATH. Don't silently substitute a different version.
 requests=()
 while IFS= read -r tool; do requests+=("$tool"); done < "$directory/requests/$command"
-selection="$(mise tool "${requests[0]}" --requested)"
+# Avoid network or recursion when gh itself answers credential_command.
+selection="$(MISE_OFFLINE=1 "$mise_bin" tool "${requests[0]}" --requested)"
 if [[ "$selection" != "[none]" ]]; then
 	echo "Missing selected ${requests[0]} ($selection). Run mise install ${requests[0]} in this directory." >&2
 	exit 1
+fi
+
+# Daily tools are already installed. Going through the same selection
+# check prevents a missing project pin from running a different binary.
+if [[ -L "$directory/installed/$command" ]]; then
+	exec "$directory/installed/$command" "$@"
 fi
 
 # Resolve the binary in a subshell. The program gets the caller's working
@@ -29,7 +40,8 @@ binary="$(
 	cd "$neutral"
 	unset MISE_GLOBAL_CONFIG_FILE MISE_CONFIG_FILE MISE_ENV
 	export MISE_CONFIG_DIR="$src" MISE_DATA_DIR="$runtime/data" MISE_LOCKED=1
-	mise install --locked --quiet "${requests[@]}" >&2
-	mise which "$command"
+	export PATH="${mise_bin%/*}:$PATH"
+	"$mise_bin" install --locked --quiet "${requests[@]}" >&2
+	"$mise_bin" which "$command"
 )"
 exec "$binary" "$@"

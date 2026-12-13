@@ -68,8 +68,10 @@ Node 26 lock. Use `mise which node` to see which command won.
 
 `install:tools` links `~/.config/mise/conf.d/dotfiles.toml` to a generated
 fragment. It preserves the public settings and registers one local `path:`
-tool named `github:fairchild/dotfiles`. Its bin directory holds links to
-daily commands and the [first-use launcher](../scripts/managed-tool.sh).
+tool named `go:github.com/fairchild/dotfiles`. The `go:` backend records a local
+path without resolving a remote release during a private relock. No Go compiler
+is needed. The [launcher](../scripts/managed-tool.sh) checks for a missing private or
+project selection before running a daily tool or installing a lazy tool.
 This keeps normal mise activation, shims and `mise x` available. The public
 tools appear as one entry in `mise ls`. To inspect their individual versions
 from the dotfiles checkout, run

@@ -51,6 +51,15 @@ chmod +x "$binary"
 [[ "$(mise x -- node "$PWD" "two words")" == managed ]]
 echo "PASS: ordinary shim and mise exec preserve arguments, cwd and private mise environment"
 
+# An explicit private relock must also work. Some backends try to download
+# a release literally named path:... in this case. Use a separate scratch
+# config for this destructive test and keep the fixture itself clean.
+mkdir -p relock/conf.d
+cp "$managed/activation.toml" relock/conf.d/dotfiles.toml
+MISE_CONFIG_DIR="$tmp/relock" mise lock --global > relock.log 2>&1 || { cat relock.log >&2; exit 1; }
+MISE_CONFIG_DIR="$tmp/relock" mise lock --global --check >> relock.log 2>&1
+echo "PASS: the activation can participate in private relocks offline"
+
 # Upgrade from the former link and a locally edited global lock. The private
 # sidecar deliberately occupies a path that also exists in the public graph.
 unlink "$private/conf.d/dotfiles.toml"
@@ -65,6 +74,13 @@ for owner in local project; do
 	chmod +x "$HOME/$owner/bin/node"
 done
 cp -R "$private" before
+if install_tools > migration 2>&1; then
+	echo "FAIL: retired the former setup without installing daily tools" >&2
+	exit 1
+fi
+grep -Fq 'Existing activation unchanged' migration
+[[ "$(readlink "$private/conf.d/dotfiles.toml")" == "$src/conf.d/dotfiles.toml" ]]
+unlink "$private/conf.d/dotfiles.toml"
 install_tools
 [[ "$("$shims/node")" == local ]]
 (
@@ -73,6 +89,41 @@ install_tools
 	[[ "$("$shims/node")" == project && "$(MISE_LOCKED=1 mise x -- node)" == project ]]
 )
 echo "PASS: project selection wins over private selection and the managed fallback"
+
+# A daily executable must also respect a missing selection in an activated
+# shell. Otherwise a project pin is silently replaced by the public binary.
+version="$(MISE_CONFIG_DIR="$src" MISE_DATA_DIR="$managed/data" MISE_LOCKED=1 mise tool bun --active)"
+daily="$managed/data/installs/bun/$version/bin/bun"
+mkdir -p "$(dirname "$daily")"
+printf '#!/bin/sh\necho daily\n' > "$daily"
+chmod +x "$daily"
+install_tools
+[[ "$("$shims/bun")" == daily ]]
+mkdir -p "$HOME/.local/bin"
+ln -s "$(command -v mise)" "$HOME/.local/bin/mise"
+[[ "$(env -i HOME="$HOME" PATH=/usr/bin:/bin "$shims/bun")" == daily ]]
+(
+	cd project
+	printf 'bun = "1.1.1"\n' >> mise.toml
+	mise trust mise.toml
+	eval "$(mise env -s bash)"
+	if bun --version > result 2>&1; then
+		echo "FAIL: used the public binary instead of the missing project pin" >&2
+		exit 1
+	fi
+	grep -Fq 'Missing selected bun' result
+)
+# Simulate a lock advance where the new version hasn't downloaded yet.
+mv "$managed/data/installs/bun/$version" "$tmp/old-bun"
+if install_tools > refresh 2>&1; then
+	echo "FAIL: offline refresh removed an existing daily command" >&2
+	exit 1
+fi
+grep -Fq 'Existing activation unchanged' refresh
+[[ -L "$managed/commands/installed/bun" && -x "$shims/bun" ]]
+mv "$tmp/old-bun" "$managed/data/installs/bun/$version"
+[[ "$("$shims/bun")" == daily ]]
+echo "PASS: offline upgrades retain the previous activation and missing daily pins fail"
 
 # A config ahead of its lock must fail on first use even outside a project.
 sed 's/^yazi = { version = "[^"]*"/yazi = { version = "999"/' "$src/conf.d/dotfiles.toml" > changed

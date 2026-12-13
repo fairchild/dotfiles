@@ -127,6 +127,9 @@ jobs:
           export HOME="$fixture_home" PATH="$fixture_home/.local/bin:$PATH"
           printf 'lockfile_version = 5\n# local marker\n' > private.lock
           cp private.lock "$MISE_CONFIG_DIR/mise.lock"
+          # Model the old symlink so this run also proves the online upgrade.
+          unlink "$MISE_CONFIG_DIR/conf.d/dotfiles.toml"
+          ln -s "$HOME/.config/dotfiles/home/.config/mise/conf.d/dotfiles.toml" "$MISE_CONFIG_DIR/conf.d/dotfiles.toml"
           "$fixture_home/.config/dotfiles/scripts/install-tools.sh" \
             2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/tools.log"
           managed="$XDG_DATA_HOME/dotfiles/mise"

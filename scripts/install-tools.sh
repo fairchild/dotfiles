@@ -9,11 +9,10 @@ RUNTIME="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/mise"
 BACKUPS="${DOTFILES_MIGRATION_BACKUP_ROOT:-$HOME/.local/share/dotfiles/migration-backups}"
 MODE="${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}"
 
-case "${1:-}" in
-	"") extra=() ;;
-	--include-lazy) extra=(--include-lazy) ;;
-	*) echo "usage: $0 [--include-lazy]" >&2; exit 2 ;;
-esac
+if (( $# > 1 )) || [[ $# == 1 && "$1" != --include-lazy ]]; then
+	echo "usage: $0 [--include-lazy]" >&2
+	exit 2
+fi
 
 command -v mise >/dev/null || { echo "FAIL: run ./install.sh to install mise" >&2; exit 1; }
 [[ -f "$SRC/conf.d/dotfiles.toml" && -f "$SRC/mise.lock" ]] || { echo "FAIL: missing public toolset" >&2; exit 1; }
@@ -38,13 +37,13 @@ trap 'rm -rf "$neutral"' EXIT
 				echo "No gh sign-in yet. Run gh auth login if GitHub rate-limits the install." >&2
 			fi
 		fi
-		mise install --locked ${extra[@]+"${extra[@]}"}
+		mise install --locked "$@"
 	fi
 
 	# Keep bootstrap usable on the stock macOS Python. mise reads TOML
 	# and applies OS filters. The registry owns command aliases (e.g. npm,
 	# npx, pdftotext), with explicit lazy_bins for non-registry packages.
-	python3 - "$SRC" "$RUNTIME" "$DOTFILES_DIR/scripts/managed-tool.sh" "$MODE" <<'PY'
+	python3 - "$SRC" "$RUNTIME" "$DOTFILES_DIR/scripts/managed-tool.sh" "$MODE" "$CONFIG/conf.d/dotfiles.toml" <<'PY'
 import json
 import os
 from pathlib import Path
@@ -57,7 +56,8 @@ config = src / "conf.d/dotfiles.toml"
 commands = runtime / "commands"
 binaries = commands / "bin"
 requests = commands / "requests"
-for directory in (binaries, requests):
+installed = commands / "installed"
+for directory in (binaries, requests, installed):
     directory.mkdir(parents=True, exist_ok=True)
 
 
@@ -67,7 +67,9 @@ def mise(*args):
 
 registry = {entry["short"]: entry.get("bins") for entry in json.loads(mise("registry", "--json"))}
 active = json.loads(mise("ls", "--current", "--json"))
-links = {}
+launch = {}
+daily = {}
+missing = []
 for tool, records in active.items():
     source = (records[0].get("source") or {}).get("path")
     if not source or Path(source).resolve() != config.resolve():
@@ -84,26 +86,40 @@ for tool, records in active.items():
         for name in names:
             if not name or "/" in name or name in (".", ".."):
                 raise SystemExit(f"Invalid command for {tool}")
-            (requests / name).write_text("\n".join([tool, *dependencies]) + "\n")
-            links[name] = launcher
+            launch[name] = [tool, *dependencies]
     elif records[0]["installed"]:
         for item in json.loads(mise("bin-paths", "--json", tool)):
-            links[item["name"]] = Path(item["path"])
-    elif sys.argv[4] != "check":
-        raise SystemExit(f"Missing daily tool {tool}")
+            launch[item["name"]] = [tool]
+            daily[item["name"]] = Path(item["path"])
+    else:
+        missing.append(tool)
 
-for name, target in links.items():
-    link = binaries / name
-    if link.is_symlink() and os.readlink(link) != str(target):
-        link.unlink()
-    if not link.is_symlink():
-        link.symlink_to(target)
-for link in binaries.iterdir():
-    if link.is_symlink() and link.name not in links:
-        link.unlink()
+# Do not retire a working daily command in an offline sync. On migration
+# we can't infer which old versions are active from the new public lock.
+old = Path(sys.argv[5])
+legacy = old.is_symlink() and old.resolve() == config.resolve()
+lost = {link.name for link in installed.iterdir()} - daily.keys()
+if missing and (sys.argv[4] != "check" or legacy or lost):
+    raise SystemExit("Daily tools need downloads. Run mise run install:tools online. "
+                     "Existing activation unchanged.")
+
+for name, tools in launch.items():
+    (requests / name).write_text("\n".join(tools) + "\n")
+for folder, links in ((installed, daily), (binaries, dict.fromkeys(launch, launcher))):
+    for name, target in links.items():
+        link = folder / name
+        if link.is_symlink() and os.readlink(link) != str(target):
+            link.unlink()
+        if not link.is_symlink():
+            link.symlink_to(target)
+    for link in folder.iterdir():
+        if link.is_symlink() and link.name not in links:
+            link.unlink()
 
 # One local path tool keeps backend-specific archive layout out of the
-# generated config. Private and project requests precede this fragment.
+# generated config. The go backend locks local paths as versions, without
+# looking for a GitHub release named "path:..." during mise use -g. This
+# never installs or invokes Go. Project and private requests come first.
 target = runtime / "activation.toml"
 location = str(commands)
 if Path.home() in commands.parents:
@@ -114,7 +130,7 @@ with tempfile.NamedTemporaryFile(mode="w", dir=runtime, delete=False) as staged:
     # requests move out of the private lock's scope.
     settings = config.read_text().split("\n[settings]\n", 1)[1].split("\n[tools]\n", 1)[0]
     staged.write("[settings]\n" + settings + "\n")
-    staged.write('[tools]\n"github:fairchild/dotfiles" = ' + json.dumps("path:" + location) + "\n")
+    staged.write('[tools]\n"go:github.com/fairchild/dotfiles" = ' + json.dumps("path:" + location) + "\n")
 os.replace(staged.name, target)
 PY
 )
