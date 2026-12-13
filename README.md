@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/fairchild/dotfiles/master/install.s
 
 The installer detects the operating system and architecture, downloads the mise version pinned in [`install/pins.toml`](install/pins.toml), verifies its SHA-256 checksum, clones this repository, and runs `mise run bootstrap`.
 
-It currently supports macOS and Linux on x86-64 and arm64. On a codespace or cloud VM, bootstrap also installs Claude Code and lays dotclaude's [cloud bundle](https://github.com/fairchild/dotclaude/blob/main/scripts/cloud-bootstrap.sh) onto `~/.claude`; a Mac keeps `~/.claude` as a git clone of dotclaude. Forking and adapting
+It currently supports macOS and Linux on x86-64 and arm64. On a codespace or cloud VM, bootstrap ends by installing Claude Code and laying dotclaude's [cloud bundle](https://github.com/fairchild/dotclaude/blob/main/scripts/cloud-bootstrap.sh) onto `~/.claude`; a Mac keeps `~/.claude` as a git clone of dotclaude. The bundle needs `jq`, merges `settings.json`, keeps other files, and replaces `CLAUDE.md` and `mods/`. Both come from their latest releases, not a pin; `DOTFILES_CLAUDE_INSTALLER_URL` and `DOTFILES_DOTCLAUDE_BOOTSTRAP_URL` point a fork elsewhere. A failure here prints WARN and leaves the rest of bootstrap in place; `mise run doctor` reports it. Forking and adapting
 the personal package lists is expected.
 
 ## Shipped commands
@@ -33,10 +33,10 @@ mise run doctor            # inspect the current installation without repairing 
 mise run sync              # fast-forward source, rematerialize runtime, run doctor
 mise run install:zsh
 mise run install:git
-mise run install:claude     # codespace and cloud-vm: Claude Code and the dotclaude bundle
 mise run install:agents
 mise run install:skills
 mise run install:brew
+mise run install:claude     # codespace and cloud-vm: Claude Code and the dotclaude bundle
 mise run check:public      # verify public entrypoints and a fixture bootstrap
 mise run check:safety      # reject secrets, private runtime, and unsafe vendoring
 mise run check:completeness # reject omitted entrypoints and broken local references

@@ -124,9 +124,10 @@ if [[ "$(uname)" != "Darwin" ]]; then
 		warn "Claude Code not installed (run \`mise run install:claude\`)"
 	fi
 	claude_status="$(cat "$HOME/.claude/cloud-bootstrap.status" 2>/dev/null || true)"
-	if [[ -d "$HOME/.claude/.git" ]]; then
+	read -r _ claude_result _ <<< "$claude_status"
+	if [[ -e "$HOME/.claude/.git" ]]; then
 		ok "$HOME/.claude is a dotclaude clone"
-	elif [[ "$claude_status" == *" ok "* || "$claude_status" == *" ok" ]]; then
+	elif [[ "$claude_result" == "ok" ]]; then
 		ok "dotclaude cloud bundle installed: ${claude_status#* }"
 	else
 		warn "no dotclaude in $HOME/.claude (run \`mise run install:claude\`)${claude_status:+: ${claude_status#* }}"
