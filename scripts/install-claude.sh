@@ -43,14 +43,44 @@ fi
 [[ -e "$runtime/.git" ]] && { echo "OK: $runtime is a dotclaude clone; leaving it alone"; exit 0; }
 command -v jq >/dev/null 2>&1 || warn "jq is missing; skipping the dotclaude bundle, which needs it to merge settings"
 
-bootstrap="$(mktemp)"
-trap 'rm -f "$bootstrap"' EXIT
+work="$(mktemp -d)" || warn "could not create temporary directory for dotclaude"
+trap 'rm -rf -- "$work"' EXIT
+bootstrap="$work/cloud-bootstrap.sh"
 curl -fsSL "$DOTCLAUDE_BOOTSTRAP_URL" -o "$bootstrap" || warn "could not fetch $DOTCLAUDE_BOOTSTRAP_URL"
-# cloud-bootstrap.sh always exits 0 and records the outcome in its status file.
-rm -f "$runtime/cloud-bootstrap.status"
-DOTCLAUDE_RUNTIME="$runtime" bash "$bootstrap" >/dev/null
-status_line="$(cat "$runtime/cloud-bootstrap.status" 2>/dev/null || true)"
-read -r _ result detail <<<"$status_line"
+
+install_bundle() {
+	# cloud-bootstrap.sh reports failure in this file even when it exits 0.
+	rm -f "$runtime/cloud-bootstrap.status" || warn "could not clear old dotclaude status"
+	DOTCLAUDE_RUNTIME="$runtime" bash "$bootstrap" >/dev/null
+	status_line="$(cat "$runtime/cloud-bootstrap.status" 2>/dev/null || true)"
+	read -r _ result detail <<<"$status_line"
+}
+
+build_bundle() {
+	# Match fairchild/dotclaude's .github/workflows/cloud-bundle.yml. The rolling
+	# release is built from main, not necessarily the commit tagged cloud-latest.
+	local source="$work/source" revision
+	GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.lowSpeedLimit=1 -c http.lowSpeedTime=40 \
+		clone --quiet --no-checkout --no-tags --depth 1 --branch main \
+		https://github.com/fairchild/dotclaude.git "$source" || return 1
+	revision="$(git -C "$source" rev-parse HEAD)" || return 1
+	git -C "$source" archive --add-virtual-file=REVISION:"$revision" --format=tar.gz \
+		-o "$work/bundle.tar.gz" HEAD \
+		CLAUDE.md agents commands hooks scripts skills mods .claude-plugin settings.example.json
+}
+
+install_bundle
+# A release redirect can fail (HTTP 618) while Git still works. A download
+# failure precedes all runtime changes. Never retry a partial install or
+# substitute our repository for a caller's chosen bootstrap or bundle.
+if [[ "$result" == failed: && "$detail" == download:* &&
+	-z "${DOTFILES_DOTCLAUDE_BOOTSTRAP_URL:-}" && -z "${DOTCLAUDE_BUNDLE_URL:-}" ]]; then
+	echo "INFO: dotclaude release download failed. Building the cloud bundle from main." >&2
+	build_bundle || warn "could not build dotclaude bundle after $status_line"
+	bundle_url="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().as_uri())' "$work/bundle.tar.gz")" \
+		|| warn "could not locate the local dotclaude bundle"
+	DOTCLAUDE_BUNDLE_URL="$bundle_url" install_bundle
+fi
 [[ "$result" == "ok" ]] || warn "dotclaude cloud-bootstrap: ${status_line:-no status written}"
 echo "OK: dotclaude bundle in $runtime: ok $detail"
 

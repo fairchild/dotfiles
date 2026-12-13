@@ -33,6 +33,8 @@ else
 fi
 run_check "mise pin updater fixtures" "${python311[@]}" "$ROOT/scripts/test-update-mise-pin.py"
 run_check "global toolset runtime fixtures" "$ROOT/scripts/test-tools-runtime.sh"
+run_check "Claude cloud bundle fixtures" "$ROOT/scripts/test-install-claude.sh"
+run_check "SSH key fixtures" python3 -I "$ROOT/scripts/test-ssh-keys.py"
 run_check "Homebrew bootstrap fixtures" "$ROOT/scripts/test-brew-bootstrap.sh"
 run_check "global toolset lockfile is current" "$ROOT/scripts/lock-tools.sh" --check
 run_check "Git write-boundary fixtures" "$ROOT/scripts/test-git-runtime.sh"

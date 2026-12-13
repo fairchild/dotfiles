@@ -22,12 +22,15 @@ The installer detects the operating system and architecture, clones this reposit
 
 Bootstrap installs command-line tools with mise from a committed lockfile, so every machine gets the same versions, URLs, and checksums. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, bootstrap installs Homebrew from its pinned, signed and notarized package, asking for your password once. [`docs/tools.md`](docs/tools.md) explains the tiers.
 
-It currently supports macOS and Linux on x86-64 and arm64. On a codespace or cloud VM, bootstrap ends by installing Claude Code and laying dotclaude's [cloud bundle](https://github.com/fairchild/dotclaude/blob/main/scripts/cloud-bootstrap.sh) onto `~/.claude`; a Mac keeps `~/.claude` as a git clone of dotclaude. The bundle needs `jq`, merges `settings.json`, keeps other files, and replaces `CLAUDE.md` and `mods/`. Both come from their latest releases, not a pin; `DOTFILES_CLAUDE_INSTALLER_URL` and `DOTFILES_DOTCLAUDE_BOOTSTRAP_URL` point a fork elsewhere. A failure here prints WARN and leaves the rest of bootstrap in place; `mise run doctor` reports it. Forking and adapting
-the personal package lists is expected.
+Bootstrap supports macOS and Linux on x86-64 and arm64. A Mac keeps `~/.claude` as a git clone of dotclaude. Codespaces and cloud VMs install Claude Code and layer dotclaude's [cloud bundle](https://github.com/fairchild/dotclaude/blob/main/scripts/cloud-bootstrap.sh) onto `~/.claude`. The bundle needs `jq`, merges `settings.json`, keeps other files, and replaces `CLAUDE.md` and `mods/`.
+
+The cloud installer uses the latest Claude Code and dotclaude releases. If the default bundle download fails, it tries once to build the same archive layout from the current `fairchild/dotclaude` main branch using a temporary shallow clone. The installer records the source revision in `~/.claude/cloud-bootstrap.status`. This revision can be newer than the published release. The temporary clone is removed on exit.
+
+Forks can set `DOTFILES_CLAUDE_INSTALLER_URL`, `DOTFILES_DOTCLAUDE_BOOTSTRAP_URL` or `DOTCLAUDE_BUNDLE_URL`. A custom dotclaude script or bundle disables the Git fallback. Other failures, including unpack or settings errors, keep the existing warning and doctor checks. Forking and adapting the personal package lists is expected.
 
 ## Shipped commands
 
-The current interface is mise plus small shell scripts:
+The current interface is mise plus small scripts. See [personal SSH setup](docs/ssh.md) for hardware keys.
 
 ```sh
 mise run bootstrap         # install shell, Git, agent, and package configuration
@@ -39,6 +42,8 @@ mise run install:tools       # link the global mise toolset, place its lockfile,
 mise run install:agents
 mise run install:skills
 mise run install:brew        # Homebrew from its pinned signed .pkg, then the tier 2 remainder
+mise run ssh:doctor          # inspect local SSH readiness without changing files
+mise run ssh:enroll          # interactively enroll a daily or spare homelab key
 mise run brew:pin            # move the Homebrew .pkg pin to the newest release at least 7 days old
 mise run ondemand:brew       # list vetted on-demand Homebrew packages; add a name to install one
 mise run tools:lock          # refresh the global toolset lockfile
