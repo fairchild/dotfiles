@@ -27,7 +27,7 @@ the personal package lists is expected.
 
 ## Shipped commands
 
-The current interface is mise plus small shell scripts:
+The current interface is mise plus small scripts. See [personal SSH setup](docs/ssh.md) for hardware keys.
 
 ```sh
 mise run bootstrap         # install shell, Git, agent, and package configuration
@@ -39,6 +39,8 @@ mise run install:tools       # link the global mise toolset, place its lockfile,
 mise run install:agents
 mise run install:skills
 mise run install:brew        # Homebrew from its pinned signed .pkg, then the tier 2 remainder
+mise run ssh:doctor          # inspect local SSH readiness without changing files
+mise run ssh:enroll          # interactively enroll a daily or spare homelab key
 mise run brew:pin            # move the Homebrew .pkg pin to the newest release at least 7 days old
 mise run ondemand:brew       # list vetted on-demand Homebrew packages; add a name to install one
 mise run tools:lock          # refresh the global toolset lockfile

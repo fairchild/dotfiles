@@ -26,6 +26,7 @@ mise run test:completeness
 mise run test:agent-runtime
 mise run test:git-runtime
 mise run test:sync
+mise run test:ssh
 ./scripts/test-ci-doctor.sh
 ```
 

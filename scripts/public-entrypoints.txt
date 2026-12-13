@@ -50,3 +50,6 @@ scripts/test-ci-doctor.sh|Isolated CI doctor fixture
 scripts/test-public-safety.sh|Publication safety fixtures
 scripts/test-repository-completeness.sh|Whitelist completeness fixtures
 scripts/test-sync.sh|Sync convergence fixtures
+scripts/ssh-keys.py|Personal SSH readiness and interactive enrollment
+scripts/test-ssh-keys.py|Isolated SSH task tests
+docs/ssh.md|Personal SSH setup and recovery
