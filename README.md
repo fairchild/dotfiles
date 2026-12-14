@@ -30,7 +30,7 @@ Forks can set `DOTFILES_CLAUDE_INSTALLER_URL`, `DOTFILES_DOTCLAUDE_BOOTSTRAP_URL
 
 ## Shipped commands
 
-The current interface is mise plus small scripts. See [personal SSH setup](docs/ssh.md) for hardware keys.
+The current interface is mise plus small scripts. Setting up a new Mac, in order, is [docs/new-mac.md](docs/new-mac.md). See [personal SSH setup](docs/ssh.md) for hardware keys.
 
 ```sh
 mise run bootstrap         # install shell, Git, agent, and package configuration
@@ -45,6 +45,8 @@ mise run install:brew        # Homebrew from its pinned signed .pkg, then the ti
 mise run ssh:doctor          # inspect local SSH readiness without changing files
 mise run ssh:enroll          # interactively enroll a daily or spare homelab key
 mise run ssh:resume          # finish a staged enrollment without creating a new credential
+mise run macos:check        # always-on desktop Mac: report power, firewall, AirPlay, update settings
+mise run macos:apply        # set the ones that differ (asks for your password once)
 mise run brew:pin            # move the Homebrew .pkg pin to the newest release at least 7 days old
 mise run ondemand:brew       # list vetted on-demand Homebrew packages; add a name to install one
 mise run tools:lock          # refresh the global toolset lockfile
@@ -85,6 +87,7 @@ tracked source.
 | How does update and recovery work? | [`docs/sync.md`](docs/sync.md) |
 | How are PR checks reproduced? | [`docs/ci.md`](docs/ci.md) |
 | Where does a tool come from? | [`docs/tools.md`](docs/tools.md) |
+| How do I set up a new Mac? | [`docs/new-mac.md`](docs/new-mac.md) |
 
 ## Participants
 
