@@ -92,6 +92,19 @@ run = "python3 -I ./scripts/ssh-keys.py resume"
 description = "Exercise SSH checks, enrollment and recovery with simulated security keys"
 run = "python3 -I ./scripts/test-ssh-keys.py"
 
+[tasks."macos:check"]
+description = "Report the always-on desktop Mac settings without changing them (docs/new-mac.md)"
+run = "./scripts/macos-settings.sh --check"
+
+[tasks."macos:apply"]
+description = "Set the always-on desktop Mac settings that differ; asks for your password once"
+raw = true
+run = "./scripts/macos-settings.sh --apply"
+
+[tasks."test:macos"]
+description = "Exercise the always-on Mac settings check and apply against fake macOS tools"
+run = "./scripts/test-macos-settings.sh"
+
 [tasks."brew:pin"]
 description = "Pin the newest Homebrew .pkg at least 7 days old after checking its digest, signer and notarization (macOS)"
 run = "./scripts/update-brew-pin.sh"
