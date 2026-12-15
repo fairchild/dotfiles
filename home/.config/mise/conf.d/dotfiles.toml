@@ -42,6 +42,11 @@ locked_require_checksum = true
 [settings.github]
 credential_command = '"$(mise which gh)" auth token --hostname "$MISE_CREDENTIAL_HOST"'
 
+# Claude Code updates itself by default. Its version comes from the lockfile
+# here instead, and moves with `lock-tools.sh --bump claude`.
+[env]
+DISABLE_AUTOUPDATER = "1"
+
 [tools]
 # --- tier 1: every machine ---------------------------------------------------
 gh = "2"
@@ -56,6 +61,7 @@ bun = "1.4"  # TypeScript runtime; the registry CLI's launchd agent runs it thro
 gitleaks = "8"
 tmux = "3"
 watchexec = "2"
+claude = "2"  # Claude Code. aqua: the GitHub release tarball, checked against SHASUMS256.txt
 
 # --- tier 3: vetted, on demand ------------------------------------------------
 # Runtimes that tier 3 package-registry tools run on.
