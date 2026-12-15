@@ -89,8 +89,8 @@ GitHub release through mise, or from a core formula or cask.
 
 ### Command-line tools moved from Homebrew to mise
 
-Tier 1: gh, jq, ripgrep, fd, fzf, zoxide, starship, uv, gitleaks, tmux,
-watchexec.
+Tier 1: gh, jq, ripgrep, fd, fzf, zoxide, starship, uv, bun, gitleaks, tmux,
+watchexec, claude.
 
 Tier 3, lazy: node, trufflehog, git-filter-repo, ffmpeg, imagemagick, poppler,
 resvg, exiftool, 7zip, yazi, caddy, cloudflared, duckdb, swiftformat,
@@ -124,6 +124,33 @@ Gotchas found while vetting:
 | Tool | Tier | Source and verification | Notes |
 |---|---|---|---|
 | aws-cli | 3 | `aws-cli` (registry, `aqua:aws/aws-cli`); AWS's own download host, SHA-256 in the lockfile | mise checks only the SHA-256. The signatures were checked by hand for 2.44.2: Linux zips, PGP key `FB5DB77FD5C118B80511ADA8A6310ACC4672475C`; macOS package, Developer ID team `94KV3E626L`. Repeat that after a bump. Projects that deploy with it should pin their own version. |
+
+### Claude Code
+
+Claude Code is the `claude` entry in tier 1, from `aqua:anthropics/claude-code`:
+the `claude-<os>-<arch>.tar.gz` asset on the GitHub release, checked against the
+release's `SHASUMS256.txt`. Its checksum in the lockfile comes from mise's mirror
+of that file. When adding it, all four platform checksums were compared with
+Anthropic's own `SHASUMS256.txt` and matched. The macOS binary is signed by
+`Developer ID Application: Anthropic PBC`, team `Q6L2SF6YDW`, and notarized:
+
+```sh
+codesign -dv --verbose=2 "$(mise which claude)" 2>&1 | grep TeamIdentifier
+spctl -a -t install -vv "$(mise which claude)"
+```
+
+The release also carries `SHASUMS256.txt.sig`, a PGP signature that mise does
+not check, and no GitHub artifact attestation.
+
+The official installer (`curl -fsSL https://claude.ai/install.sh | bash`)
+installs the same binary and then keeps it up to date by itself. Here the
+lockfile owns the version, so the toolset's `[env]` sets
+`DISABLE_AUTOUPDATER=1`, and the version moves with
+`./scripts/lock-tools.sh --bump claude`. Releases come several times a week; the
+7-day minimum age keeps the installed copy about a week behind the newest
+release. For an urgent fix, bump with `MISE_MINIMUM_RELEASE_AGE=0` and review
+the release first. The Claude desktop app ships its own copy of Claude Code and
+updates it itself; this entry is the `claude` on the shell's `PATH`.
 
 ### Homebrew only
 

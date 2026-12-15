@@ -82,14 +82,15 @@ commented 1Password block to fill in.
 ```sh
 git clone https://github.com/fairchild/dotclaude ~/code/dotclaude
 git clone --branch main --single-branch https://github.com/fairchild/dotclaude ~/.claude
-curl -fsSL https://claude.ai/install.sh | bash
 bash ~/code/dotclaude/setup.sh
 ~/.claude/skills/claude-as/scripts/claude-as --install
 ```
 
-Clone before running Claude Code's installer, because the installer writes
-into `~/.claude`. If Claude Code has already run on this Mac, `~/.claude`
-exists and isn't a clone, so the second `git clone` fails. Skip it:
+Claude Code itself is already installed: `install:tools` put the pinned
+`claude` on `PATH` in step 2 ([tools.md](tools.md#claude-code)). Clone before
+running it, because Claude Code writes into `~/.claude` on its first run. If
+Claude Code has already run on this Mac, `~/.claude` exists and isn't a clone,
+so the second `git clone` fails. Skip it:
 `setup.sh` moves the old directory to a backup and puts a clone in its place.
 The sessions, history and memory inside go with the backup. That's your call
 (you), and it can't happen while a `claude` process is running.
