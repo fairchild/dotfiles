@@ -2,7 +2,7 @@
 # Self-declaration for the deterministic install, doctor, and sync tasks.
 
 # install:tools owns installation. With automatic installs, the task after it
-# installs global tools even in check mode and rewrites the placed lockfile.
+# can install machine-private requests even in check mode.
 [settings]
 task.run_auto_install = false
 
@@ -22,9 +22,6 @@ run = """
 mise run install:zsh
 mise run install:git
 mise run install:tools
-# Once the public lock is in place, keep nested tasks and shims from
-# refreshing it while installing the shared skills or the cloud bundle.
-export MISE_LOCKED=1
 mise run install:agents
 if [ "${DOTFILES_BOOTSTRAP_PACKAGE_MODE:-install}" = "check" ]; then
   ./scripts/install-brew.sh --check-profile
@@ -35,7 +32,7 @@ mise run install:claude
 """
 
 [tasks."install:tools"]
-description = "Link the public global mise toolset, place its lockfile, install tier 1"
+description = "Install locked daily tools and activate the on-demand commands"
 run = "./scripts/install-tools.sh"
 
 [tasks."tools:lock"]

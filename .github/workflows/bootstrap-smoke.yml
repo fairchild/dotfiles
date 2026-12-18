@@ -89,12 +89,10 @@ jobs:
               HOME="$fixture_home" \
               DOTFILES_GIT_REF="$SOURCE_SHA" \
               DOTFILES_PROFILE="$PROFILE" \
-              MISE_LOCKED=1 \
               DOTFILES_BOOTSTRAP_PACKAGE_MODE=check \
               sh 2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/install.log"
 
-          diff -u "$fixture_home/.config/dotfiles/home/.config/mise/mise.lock" "$MISE_CONFIG_DIR/mise.lock" \
-            | sed -n '1,40p'
+          test ! -e "$MISE_CONFIG_DIR/mise.lock"
 
       - name: Verify installed core
         shell: bash
@@ -115,10 +113,8 @@ jobs:
             "$fixture_home/.config/dotfiles/scripts/doctor.sh" --core \
             2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/doctor.log"
 
-      # Bootstrap ran in check mode, which links the toolset and places the
-      # lockfile without installing. Install tier 1 for real, locked, so a stale
-      # or incomplete lockfile fails here instead of on a new machine.
-      - name: Install tier 1 tools from the lockfile
+      # Check mode published launchers only. Exercise real downloads here.
+      - name: Install daily tools and exercise a cold and warm on-demand command
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -128,20 +124,29 @@ jobs:
           cd "$RUNNER_TEMP"
           # An existing private tool must neither be installed nor enter the public lock.
           printf '[tools]\npython = "3.13"\n' > "$MISE_CONFIG_DIR/config.toml"
-          env \
-            HOME="$fixture_home" \
-            PATH="$fixture_home/.local/bin:$PATH" \
-            DOTFILES_DIR="$fixture_home/.config/dotfiles" \
-            "$fixture_home/.config/dotfiles/scripts/install-tools.sh" \
+          export HOME="$fixture_home" PATH="$fixture_home/.local/bin:$PATH"
+          printf 'lockfile_version = 5\n# local marker\n' > private.lock
+          cp private.lock "$MISE_CONFIG_DIR/mise.lock"
+          # Model the old symlink so this run also proves the online upgrade.
+          unlink "$MISE_CONFIG_DIR/conf.d/dotfiles.toml"
+          ln -s "$HOME/.config/dotfiles/home/.config/mise/conf.d/dotfiles.toml" "$MISE_CONFIG_DIR/conf.d/dotfiles.toml"
+          "$fixture_home/.config/dotfiles/scripts/install-tools.sh" \
             2>&1 | tee "$RUNNER_TEMP/bootstrap-diagnostics/tools.log"
+          managed="$XDG_DATA_HOME/dotfiles/mise"
           test ! -e "$MISE_DATA_DIR/installs/python"
+          test ! -e "$managed/data/installs/python"
           grep -Fx 'python = "3.13"' "$MISE_CONFIG_DIR/config.toml"
           for tool in rg gh; do
             binary=$(HOME="$fixture_home" "$fixture_home/.local/bin/mise" which "$tool")
-            [[ "$binary" == "$MISE_DATA_DIR"/installs/* ]]
+            [[ "$binary" == "$managed"/commands/bin/* ]]
             "$binary" --version
           done
-          cmp "$fixture_home/.config/dotfiles/home/.config/mise/mise.lock" "$fixture_home/.config/mise/mise.lock"
+          test ! -e "$managed/data/installs/yazi"
+          "$MISE_DATA_DIR/shims/yazi" --version
+          test -d "$managed/data/installs/yazi"
+          "$MISE_DATA_DIR/shims/yazi" --version
+          cmp private.lock "$MISE_CONFIG_DIR/mise.lock"
+          git -C "$HOME/.config/dotfiles" diff --exit-code -- home/.config/mise
 
       - name: Verify documented public URL
         if: github.event_name == 'schedule'

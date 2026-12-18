@@ -213,22 +213,15 @@ else
     warn "mise $running is behind pinned $pinned (run \`./install.sh\` to install the pinned version)"
 fi
 
-# --- public global toolset is linked and its lockfile placed ---
+# --- public toolset activation. The global lock belongs to the machine. ---
 mise_home="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
-toolset_src="$DOTFILES_DIR/home/.config/mise/conf.d/dotfiles.toml"
-if [[ -L "$mise_home/conf.d/dotfiles.toml" && "$(readlink "$mise_home/conf.d/dotfiles.toml")" == "$toolset_src" ]]; then
-	ok "global mise toolset linked from the repo"
+managed="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/mise"
+if [[ -L "$mise_home/conf.d/dotfiles.toml" && "$(readlink "$mise_home/conf.d/dotfiles.toml")" == "$managed/activation.toml" \
+	&& -f "$managed/activation.toml" && -x "$managed/commands/bin/node" \
+	&& "$(readlink "$managed/commands/bin/node")" == "$DOTFILES_DIR/scripts/managed-tool.sh" ]]; then
+	ok "managed mise launchers linked"
 else
-	warn "$mise_home/conf.d/dotfiles.toml is not linked to the repo (run \`mise run install:tools\`)"
-fi
-if [[ -f "$mise_home/mise.lock" ]]; then
-	if cmp -s "$mise_home/mise.lock" "$DOTFILES_DIR/home/.config/mise/mise.lock"; then
-		ok "global mise lockfile matches the repo"
-	else
-		warn "global mise lockfile differs from the repo (machine-local tools, or run \`mise run install:tools\`)"
-	fi
-else
-	warn "$mise_home/mise.lock is missing (run \`mise run install:tools\`)"
+	warn "managed mise activation is missing or stale (run \`mise run install:tools\`)"
 fi
 
 # --- shell can find tier 1 tools ---

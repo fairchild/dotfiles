@@ -28,6 +28,7 @@ scripts/install-claude.sh|Claude Code and dotclaude bundle installer for codespa
 scripts/install-git.sh|Private Git loader installer
 scripts/install-zsh.sh|Public shell base installer
 scripts/install-tools.sh|Global mise toolset installer
+scripts/managed-tool.sh|Locked first-use launcher for public on-demand tools
 scripts/install-brew.sh|Homebrew installer (pinned .pkg) and remainder
 scripts/update-brew-pin.sh|Homebrew .pkg pin refresh
 scripts/test-brew-bootstrap.sh|Homebrew .pkg bootstrap fixtures

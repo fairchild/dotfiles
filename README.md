@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/fairchild/dotfiles/master/install.s
 
 The installer detects the operating system and architecture, clones this repository, reads the mise version and SHA-256 checksums pinned in that checkout's [`install/pins.toml`](install/pins.toml), installs the verified mise binary, and runs `mise run bootstrap`.
 
-Bootstrap installs command-line tools with mise from a committed lockfile, so every machine gets the same versions, URLs, and checksums. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, bootstrap installs Homebrew from its pinned, signed and notarized package, asking for your password once. [`docs/tools.md`](docs/tools.md) explains the tiers.
+Bootstrap and first use both install managed command-line tools from the committed mise lock. Project and private tools keep their own versions and lockfiles. Homebrew holds only a short macOS remainder, and no third-party taps are used. On a fresh Mac, bootstrap installs Homebrew from its pinned, signed and notarized package, asking for your password once. [`docs/tools.md`](docs/tools.md) explains the tiers.
 
 Bootstrap supports macOS and Linux on x86-64 and arm64. A Mac keeps `~/.claude` as a git clone of dotclaude. Codespaces and cloud VMs install Claude Code and layer dotclaude's [cloud bundle](https://github.com/fairchild/dotclaude/blob/main/scripts/cloud-bootstrap.sh) onto `~/.claude`. The bundle needs `jq`, merges `settings.json`, keeps other files, and replaces `CLAUDE.md` and `mods/`.
 
@@ -38,7 +38,7 @@ mise run doctor            # inspect the current installation without repairing 
 mise run sync              # fast-forward source, rematerialize runtime, run doctor
 mise run install:zsh
 mise run install:git
-mise run install:tools       # link the global mise toolset, place its lockfile, install tier 1
+mise run install:tools       # install tier 1 and activate locked on-demand commands
 mise run install:agents
 mise run install:skills
 mise run install:brew        # Homebrew from its pinned signed .pkg, then the tier 2 remainder
@@ -69,7 +69,7 @@ result without repairing it:
 | Layer | Public source | Runtime | Authority |
 |---|---|---|---|
 | Shell and Git base | `home/` | selected files under `$HOME` | Git for the base; `*.local` files for private overrides |
-| Global tools | `home/.config/mise/` toolset and lockfile | `~/.config/mise/conf.d/` link, lockfile copy | Git; `mise use -g` writes private `config.toml` |
+| Global tools | `home/.config/mise/` toolset and lockfile | `~/.config/mise/conf.d/` link to the managed fallback | Git; `mise use -g` writes private `config.toml` |
 | Skills I author | [dotclaude](https://github.com/fairchild/dotclaude) `skills/`, a clone at `~/.claude` on a Mac and its cloud release bundle on a codespace or cloud VM | links under `~/.agents/skills/` | dotclaude Git |
 | Shared agent assets | `agents/shared/prompts` and `scripts` | links under `~/.agents/` | Git |
 | Third-party skills | lock and patches under `agents/shared/` | managed directories under `~/.agents/skills/` | immutable provenance plus installer |

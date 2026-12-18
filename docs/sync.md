@@ -7,7 +7,7 @@
 1. Require the configured branch and a clean tracked working tree.
 2. Fetch and inspect the remote-tracking branch.
 3. Refuse local-ahead or diverged history; fast-forward only when behind.
-4. Run the global tools installer, which relinks the public mise toolset, places its lockfile, and installs tier 1 (offline and first-party-only modes place files without installing).
+4. Run the global tools installer, which refreshes the managed fallback commands and installs tier 1 with the public lock. Offline and first-party-only modes skip downloads. The machine's private lock and package graphs stay in place.
 5. Run the non-destructive agent installer, which links dotclaude skills and restores pinned third-party runtime.
 6. Run doctor and return its exact exit status.
 
@@ -21,7 +21,7 @@ mise run sync
 ./scripts/sync.sh --offline
 ```
 
-`--first-party-only` fetches public source but skips network restoration of third-party skills. `--offline` performs no fetch, uses the existing `origin/master` tracking ref, and implies first-party-only materialization. Offline mode fails when no tracking ref exists; it does not guess which local commit should be authoritative.
+`--first-party-only` fetches public source but skips network restoration of third-party skills. `--offline` performs no fetch, uses the existing `origin/master` tracking ref, and implies first-party-only materialization. Offline mode stops when there is no tracking ref or when replacing active daily tools needs downloads. In the latter case it preserves the current activation. Run `mise run install:tools` online to complete the migration.
 
 ## Failure recovery
 
