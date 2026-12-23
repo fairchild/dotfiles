@@ -117,6 +117,12 @@ Gotchas found while vetting:
   If a local install changed the lock, `mise run install:tools` backs it up
   and restores the public copy.
 
+### Added directly to mise
+
+| Tool | Tier | Source and verification | Notes |
+|---|---|---|---|
+| aws-cli | 3 | `aws-cli` (registry, `aqua:aws/aws-cli`); AWS's own download host, SHA-256 in the lockfile | AWS signs the Linux zips with PGP key `FB5DB77FD5C118B80511ADA8A6310ACC4672475C` and the macOS package with Developer ID team `94KV3E626L`. Projects that deploy with it should pin their own version. |
+
 ### Homebrew only
 
 | Package | Tier | Why not mise |

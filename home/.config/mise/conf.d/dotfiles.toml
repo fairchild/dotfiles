@@ -78,6 +78,7 @@ yazi = { version = "26", lazy = true }
 caddy = { version = "2", lazy = true }
 cloudflared = { version = "2026", lazy = true }
 duckdb = { version = "2", lazy = true }
+aws-cli = { version = "2", lazy = true }
 
 # Swift and Apple platforms. Projects that build with these should also pin
 # them in their own mise.toml.
