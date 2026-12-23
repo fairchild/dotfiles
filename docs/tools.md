@@ -116,12 +116,14 @@ Gotchas found while vetting:
   the name you need. The bootstrap and tool installer use locked mode.
   If a local install changed the lock, `mise run install:tools` backs it up
   and restores the public copy.
+- On macOS, mise unpacks aws-cli's package with `/usr/sbin/pkgutil`. Without
+  `/usr/sbin` on `PATH`, the install fails with only `No such file or directory`.
 
 ### Added directly to mise
 
 | Tool | Tier | Source and verification | Notes |
 |---|---|---|---|
-| aws-cli | 3 | `aws-cli` (registry, `aqua:aws/aws-cli`); AWS's own download host, SHA-256 in the lockfile | AWS signs the Linux zips with PGP key `FB5DB77FD5C118B80511ADA8A6310ACC4672475C` and the macOS package with Developer ID team `94KV3E626L`. Projects that deploy with it should pin their own version. |
+| aws-cli | 3 | `aws-cli` (registry, `aqua:aws/aws-cli`); AWS's own download host, SHA-256 in the lockfile | mise checks only the SHA-256. The signatures were checked by hand for 2.44.2: Linux zips, PGP key `FB5DB77FD5C118B80511ADA8A6310ACC4672475C`; macOS package, Developer ID team `94KV3E626L`. Repeat that after a bump. Projects that deploy with it should pin their own version. |
 
 ### Homebrew only
 
