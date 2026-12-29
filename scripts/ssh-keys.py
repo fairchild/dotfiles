@@ -142,7 +142,7 @@ def doctor(directory):
 
     brew = check(find_brew)
     keygen = brew and check(tools, brew)
-    if brew:
+    if keygen:
         check(current, brew)
     mode = check(directory_mode, directory)
     if mode is not None:
