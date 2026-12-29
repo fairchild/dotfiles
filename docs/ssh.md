@@ -14,6 +14,11 @@ The doctor checks Homebrew OpenSSH 10.6 or newer, Ed25519 security key
 support and both hybrid key exchanges used here. A missing installation
 can be fixed with `mise run install:brew`, which runs the full Mac Brewfile.
 
+It also fails when Homebrew lists `openssh` as outdated, so a security fix
+doesn't wait for the next time you happen to upgrade. Run
+`brew upgrade openssh`. The check reads Homebrew's last-fetched index and
+doesn't refresh it, so run `brew update` first for the newest answer.
+
 It checks ownership and permissions on `~/.ssh`, the main config and local
 handles with matching public filenames. It flags a direct `UseKeychain`
 without a preceding `IgnoreUnknown UseKeychain`. This is a text check.

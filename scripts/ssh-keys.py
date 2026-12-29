@@ -37,12 +37,36 @@ def query(*args, version=False):
     return result.stdout.strip()
 
 
-def tools():
+def find_brew():
     brew = shutil.which("brew") or next(
         (p for p in ("/opt/homebrew/bin/brew", "/usr/local/bin/brew") if os.access(p, os.X_OK)), None
     )
     if not brew:
         raise Problem("Homebrew missing. Run mise run install:brew on macOS.")
+    return brew
+
+
+def current(brew):
+    """Fail when Homebrew's last-fetched index has a newer OpenSSH. Stays offline."""
+    result = subprocess.run(
+        (brew, "outdated", "--formula", "--verbose", "openssh"),
+        env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1", "HOMEBREW_NO_ENV_HINTS": "1"},
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        raise Problem("Could not ask Homebrew whether OpenSSH is current.")
+    line = next((l for l in result.stdout.splitlines() if l.split()[:1] == ["openssh"]), None)
+    if line:
+        raise Problem(f"Homebrew OpenSSH is behind: {line.strip()}. Run brew upgrade openssh.")
+    print("Homebrew OpenSSH is current as of Homebrew's last update.")
+
+
+def tools(brew=None):
+    brew = brew or find_brew()
     prefix = Path(query(brew, "--prefix", "openssh"))
     ssh, keygen = (prefix / "bin" / name for name in ("ssh", "ssh-keygen"))
     if not prefix.is_absolute() or not all(p.is_file() and os.access(p, os.X_OK) for p in (ssh, keygen)):
@@ -116,7 +140,10 @@ def doctor(directory):
         except (Problem, OSError, UnicodeError) as exc:
             issues.append(str(exc))
 
-    keygen = check(tools)
+    brew = check(find_brew)
+    keygen = brew and check(tools, brew)
+    if brew:
+        check(current, brew)
     mode = check(directory_mode, directory)
     if mode is not None:
         if mode != 0o700:
