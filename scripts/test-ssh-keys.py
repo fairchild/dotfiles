@@ -21,6 +21,14 @@ case "$*" in
     *) exit 2 ;;
 esac
 """
+BREW = """#!/bin/sh
+case "$1" in
+    --prefix) echo "$HOME" ;;
+    outdated) if [ -f "$HOME/brew-broken" ]; then exit 1; fi
+              if [ -f "$HOME/outdated" ]; then echo "openssh (10.6p2) < 10.7p2"; fi ;;
+    *) exit 2 ;;
+esac
+"""
 KEYGEN = r"""#!/usr/bin/env python3
 import os
 from pathlib import Path
@@ -65,7 +73,7 @@ class KeyTasks(unittest.TestCase):
         self.bin = self.home / "bin"
         self.bin.mkdir()
         for name, body in (
-            ("brew", '#!/bin/sh\necho "$HOME"\n'),
+            ("brew", BREW),
             ("ssh", CLIENT),
             ("ssh-keygen", KEYGEN),
         ):
@@ -115,6 +123,16 @@ class KeyTasks(unittest.TestCase):
         self.assertIn("sntrup", self.invoke("doctor", ok=False))
         (self.bin / "ssh-keygen").unlink()
         self.assertIn("install:brew", self.invoke("doctor", ok=False))
+
+    def test_doctor_fails_when_homebrew_has_a_newer_openssh(self):
+        self.assertIn("current", self.invoke("doctor"))
+        (self.home / "outdated").touch()
+        output = self.invoke("doctor", ok=False)
+        self.assertIn("10.7p2", output)
+        self.assertIn("brew upgrade openssh", output)
+        (self.home / "outdated").unlink()
+        (self.home / "brew-broken").touch()
+        self.assertIn("whether OpenSSH is current", self.invoke("doctor", ok=False))
 
     def test_doctor_reports_problems_without_following_config_or_altering_files(self):
         self.ssh.mkdir(mode=0o700)
