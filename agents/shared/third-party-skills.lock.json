@@ -16,6 +16,13 @@
       "source": "heyman333/atelier-ui",
       "sourceUrl": "https://github.com/heyman333/atelier-ui.git"
     },
+    "board": {
+      "gitTree": "0563ea9ebdd250ae1f357c4596d7555dcea2da5d",
+      "ref": "b528754e44e88391493d50643b4049f71c11f879",
+      "skillPath": "skills/board/SKILL.md",
+      "source": "vercel/board",
+      "sourceUrl": "https://github.com/vercel/board.git"
+    },
     "caveman": {
       "gitTree": "17972a1bdbf5909b9dbdc435ad348f0bf45f8664",
       "ref": "e74f0061bb67222181640effa98c675bdb2fdaa7",
