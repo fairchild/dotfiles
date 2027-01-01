@@ -28,7 +28,19 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # --- mise (runtime + task manager) ---
 if command -v mise &>/dev/null; then
-    eval "$(mise activate zsh)"
+    # Add the fix to mise's "missing: <tool>" warning. Runs inside $(...), where
+    # stdout is code to eval, so only stderr may reach sed; no_multios stops zsh
+    # from copying stdout into the pipe too.
+    _mise_hook_env() {
+        setopt local_options no_multios
+        local -a color
+        [[ -t 2 && -z "${NO_COLOR:-}" ]] && color=(CLICOLOR_FORCE=1)
+        { env $color mise hook-env "$@" 2>&1 >&3 | sed '/ missing: /s/$/ (fix: mise install)/' >&2 } 3>&1
+    }
+    # If a mise release changes this text, nothing matches and its own hook runs.
+    _mise_activate="$(mise activate zsh)"
+    eval "${_mise_activate//$(whence -p mise) hook-env /_mise_hook_env }"
+    unset _mise_activate
     [[ -f "$HOME/code/claude-code/mise-hooks.zsh" ]] && source "$HOME/code/claude-code/mise-hooks.zsh"
 fi
 
