@@ -16,18 +16,18 @@
 #   - Windows binaries — out of scope for this umbrella.
 
 [mise]
-version = "v2026.12.14"
-released_at = "2026-12-19T21:33:57Z"
-release_url = "https://github.com/jdx/mise/releases/tag/v2026.12.14"
+version = "v2026.12.18"
+released_at = "2026-12-25T10:46:39Z"
+release_url = "https://github.com/jdx/mise/releases/tag/v2026.12.18"
 asset_url_template = "https://github.com/jdx/mise/releases/download/{version}/mise-{version}-{platform}"
-shasums_url = "https://github.com/jdx/mise/releases/download/v2026.12.14/SHASUMS256.asc"
+shasums_url = "https://github.com/jdx/mise/releases/download/v2026.12.18/SHASUMS256.asc"
 
 [mise.sha256]
 # Raw binary assets (no tar extraction needed at install time).
-"linux-x64"   = "84f22ab67d913ff12e98d6275c0a5aa4d11bcfa6cd2e55deda364982575c336a"
-"linux-arm64" = "ccb47c46a9e728ab2fb7943219d8ea42ab290084febd5fe090253d1a6484aba7"
-"macos-x64"   = "856f593295d412f8b611189b2247300f5c4a84668ca60e6974a16587b72610d1"
-"macos-arm64" = "7c6b84b0b74f7533a48f46bec110ec9166da7fd06c884a62e95e0233cab1bf7c"
+"linux-x64"   = "a893a2fe6f59886986587b6aaa982cd0d7f978eba68b30a5e0959ad564183438"
+"linux-arm64" = "e8588cfda7830a6970146e1de6d23dd4d8f5d8ad03c29555df485cec5ab64c67"
+"macos-x64"   = "fbfcc5dd584f62c90809318b5a76efd66221f6cd752af9f4908ab193e01b2b2b"
+"macos-arm64" = "3ba40da0d135d35a5c32813a5cbea054ef42ff3b9b9051a93fa90bd541f75ac6"
 
 [mise.signing]
 # Release signing key for mise. NOT the same as the personal GPG keys at
