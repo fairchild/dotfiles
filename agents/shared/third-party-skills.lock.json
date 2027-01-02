@@ -21,6 +21,13 @@
       "source": "mattpocock/skills",
       "sourceUrl": "https://github.com/mattpocock/skills.git"
     },
+    "domain-modeling": {
+      "gitTree": "90d03a77a5adb39531a69455cbf1f9bf7ef4fcd1",
+      "ref": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceUrl": "https://github.com/mattpocock/skills.git"
+    },
     "durable-objects": {
       "gitTree": "d6a4d7ccb05288d44da0cfc27ce13976bdf44df9",
       "ref": "a1a43d22585ad23bc4e51dc45dd70be030315939",
@@ -118,6 +125,13 @@
       "skillPath": "pstack/skills/unslop/SKILL.md",
       "source": "cursor/plugins",
       "sourceUrl": "https://github.com/cursor/plugins.git"
+    },
+    "wizard": {
+      "gitTree": "911dd23e736b0e9446790281d29c69e4413c7113",
+      "ref": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "skillPath": "skills/engineering/wizard/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceUrl": "https://github.com/mattpocock/skills.git"
     },
     "workers-best-practices": {
       "gitTree": "82b367b39fd2b7fe77bd2859bd09b3cff80907c9",
