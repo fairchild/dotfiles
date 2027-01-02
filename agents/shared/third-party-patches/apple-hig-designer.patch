@@ -1,4 +1,0 @@
---- a/SKILL.md
-+++ b/SKILL.md
-@@ -3,0 +4 @@
-+disable-model-invocation: true
